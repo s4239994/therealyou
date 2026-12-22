@@ -9,7 +9,7 @@ import { breakDue, formatClock, pause, progress, remaining, resume, skipBreak } 
 import { getState, setState, useStore, type ActiveSession } from '@/lib/store'
 
 function useNow(ms = 250) {
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), ms)
     return () => clearInterval(t)

@@ -1,24 +1,15 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import ClickSpark from '@/components/bits/ClickSpark'
 import Backdrop from '@/components/Backdrop'
 import { setState, useStore, type ThemeName } from '@/lib/store'
+import { useThemeAttr } from '@/lib/theme'
 
 const THEMES: { id: ThemeName; label: string; dot: string }[] = [
   { id: 'aura', label: 'Aura', dot: '#ff2e63' },
   { id: 'ocean', label: 'Midnight', dot: '#5cc8ff' },
   { id: 'kawaii', label: 'Kawaii', dot: '#ff6fae' },
 ]
-
-export function useThemeAttr() {
-  const theme = useStore((s) => s.theme)
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    const meta = document.querySelector('meta[name="theme-color"]')
-    meta?.setAttribute('content', theme === 'kawaii' ? '#fff5fa' : theme === 'ocean' ? '#030b17' : '#050507')
-  }, [theme])
-  return theme
-}
 
 export function ThemePicker() {
   const theme = useStore((s) => s.theme)

@@ -93,7 +93,7 @@ function Big({ label, children }: { label: string; children: React.ReactNode }) 
 
 function FreeTimer({ minutes }: { minutes: number }) {
   const [until, setUntil] = useState<number | null>(null)
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!until) return
     const t = setInterval(() => setNow(Date.now()), 500)
