@@ -1,0 +1,239 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
+import RotatingText from '@/components/bits/RotatingText'
+import HypeRoom from '@/components/HypeRoom'
+import Shell from '@/components/Shell'
+import { SESSION_LINES } from '@/lib/lines'
+import { breakDue, formatClock, pause, progress, remaining, resume, skipBreak } from '@/lib/session'
+import { getState, setState, useStore, type ActiveSession } from '@/lib/store'
+
+function useNow(ms = 250) {
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms)
+    return () => clearInterval(t)
+  }, [ms])
+  return now
+}
+
+const update = (fn: (s: ActiveSession) => ActiveSession) => {
+  const a = getState().active
+  if (a) setState({ active: fn(a) })
+}
+
+export default function Session() {
+  const navigate = useNavigate()
+  const s = useStore((x) => x.active)
+  const now = useNow()
+  const [left, setLeft] = useState(false)
+  const [hype, setHype] = useState(false)
+  const [quit, setQuit] = useState(false)
+  const [onBreak, setOnBreak] = useState<number | null>(null)
+
+  // Count every escape from the tab.
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden && getState().active && !getState().active?.pausedAt) {
+        update((a) => ({ ...a, escapes: a.escapes + 1 }))
+        setLeft(true)
+      }
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
+
+  // Show the escape warning when they come back, then fade it.
+  useEffect(() => {
+    if (!left) return
+    const t = setTimeout(() => setLeft(false), 4500)
+    return () => clearTimeout(t)
+  }, [left])
+
+  // Keep the screen awake while locked in.
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null
+    navigator.wakeLock?.request('screen').then((l) => (lock = l)).catch(() => {})
+    return () => void lock?.release()
+  }, [])
+
+  const ms = s ? remaining(s, now) : 0
+  const done = !!s && ms <= 0
+
+  useEffect(() => {
+    if (!done || !s) return
+    setState((st) => ({
+      active: null,
+      history: [{ subject: s.plan.subject, minutes: s.plan.minutes, finishedAt: Date.now(), escapes: s.escapes }, ...st.history],
+    }))
+    document.fullscreenElement && document.exitFullscreen().catch(() => {})
+    navigate('/reward', { replace: true, state: { minutes: s.plan.minutes, reward: s.plan.reward, escapes: s.escapes } })
+  }, [done, s, navigate])
+
+  if (!s) return <Navigate to="/setup" replace />
+
+  const p = progress(s, now)
+  const R = 46
+  const C = 2 * Math.PI * R
+  const showBreakOffer = breakDue(s, now) && onBreak === null
+
+  return (
+    <Shell bare>
+      <section className={`flex min-h-dvh flex-col items-center justify-between px-4 py-6 text-center ${left ? 'shake' : ''}`}>
+        <div className="flex w-full max-w-3xl items-center justify-between text-xs font-bold tracking-widest text-muted uppercase">
+          <span>🔒 Locked in</span>
+          <span className={s.escapes ? 'text-accent' : ''}>{s.escapes} escape{s.escapes === 1 ? '' : 's'}</span>
+        </div>
+
+        <div className="flex flex-col items-center">
+          {s.plan.subject && <p className="mb-4 max-w-xl text-lg font-semibold text-muted">{s.plan.subject}</p>}
+          <div className="relative grid aspect-square w-[min(78vw,440px)] place-items-center">
+            <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
+              <circle cx="50" cy="50" r={R} fill="none" stroke="var(--line)" strokeWidth="2" />
+              <circle
+                cx="50"
+                cy="50"
+                r={R}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeDasharray={C}
+                strokeDashoffset={C * (1 - p)}
+                style={{ filter: 'drop-shadow(0 0 6px var(--glow))', transition: 'stroke-dashoffset .3s linear' }}
+              />
+            </svg>
+            <div>
+              <div className="display glow-text text-[clamp(3.5rem,17vw,8rem)] tabular-nums">{formatClock(ms)}</div>
+              <div className="mt-1 text-xs font-bold tracking-[0.3em] text-muted uppercase">{Math.round(p * 100)}% conquered</div>
+            </div>
+          </div>
+          <div className="mt-8 h-16 max-w-2xl px-2 text-lg font-semibold sm:text-xl">
+            <RotatingText texts={SESSION_LINES} rotationInterval={18000} effect="blur" splitBy="words" staggerDuration={0.04} mainClassName="justify-center flex-wrap" />
+          </div>
+        </div>
+
+        <div className="flex w-full max-w-3xl flex-col items-center gap-4">
+          <div className="flex flex-wrap justify-center gap-3">
+            <button className="btn btn-primary" onClick={() => setHype(true)}>
+              ⚡ I'm fading
+            </button>
+            <button className="btn" onClick={() => setQuit(true)}>
+              Give up
+            </button>
+          </div>
+          {s.plan.callers.length > 0 && <p className="text-xs text-muted">📞 Can still reach you: {s.plan.callers.map((c) => c.name).join(', ')}</p>}
+        </div>
+      </section>
+
+      {left && s.escapes > 0 && (
+        <Toast>
+          You left {s.escapes === 1 ? 'once' : `${s.escapes} times`}. The real you stays in the room.
+        </Toast>
+      )}
+
+      {hype && (
+        <Modal onClose={() => setHype(false)} title="Get your fire back">
+          <HypeRoom compact />
+        </Modal>
+      )}
+
+      {showBreakOffer && (
+        <Modal title="Break time?" onClose={() => update((a) => skipBreak(a))}>
+          <p className="mb-6 text-muted">You've earned {s.plan.breakLength} minutes. The clock pauses while you rest.</p>
+          <div className="flex flex-wrap gap-3">
+            <button
+              className="btn btn-primary"
+              onClick={() => {
+                update((a) => pause(skipBreak(a)))
+                setOnBreak(Date.now() + s.plan.breakLength * 60_000)
+              }}
+            >
+              Take {s.plan.breakLength} min
+            </button>
+            <button className="btn" onClick={() => update((a) => skipBreak(a))}>
+              Keep going 🔥
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {onBreak !== null && (
+        <BreakScreen
+          until={onBreak}
+          now={now}
+          onEnd={() => {
+            update((a) => resume(a))
+            setOnBreak(null)
+          }}
+        />
+      )}
+
+      {quit && (
+        <Modal title="Really?" onClose={() => setQuit(false)}>
+          <p className="mb-6 text-muted">Quit now and you lose your reward. The old you would quit. Is that who's here right now?</p>
+          <div className="flex flex-wrap gap-3">
+            <button className="btn btn-primary" onClick={() => setQuit(false)}>
+              No. I'm staying.
+            </button>
+            <button
+              className="btn"
+              onClick={() => {
+                setState({ active: null })
+                document.fullscreenElement && document.exitFullscreen().catch(() => {})
+                navigate('/')
+              }}
+            >
+              Quit anyway
+            </button>
+          </div>
+        </Modal>
+      )}
+    </Shell>
+  )
+}
+
+function BreakScreen({ until, now, onEnd }: { until: number; now: number; onEnd: () => void }) {
+  const left = until - now
+  useEffect(() => {
+    if (left <= 0) onEnd()
+  }, [left, onEnd])
+  return createPortal(
+    <div className="fixed inset-0 z-[90] grid place-items-center bg-bg/95 px-4 text-center backdrop-blur">
+      <div>
+        <p className="mb-2 text-xs font-bold tracking-[0.4em] text-muted uppercase">break · breathe · stretch</p>
+        <p className="display text-[clamp(4rem,20vw,10rem)] text-accent-3 tabular-nums">{formatClock(Math.max(0, left))}</p>
+        <button className="btn btn-primary mt-6" onClick={onEnd}>
+          Back to it
+        </button>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <div className="glass slam max-h-[90dvh] w-full max-w-3xl overflow-y-auto bg-bg p-6 sm:p-8" style={{ animationDuration: '.35s', background: 'var(--bg)' }} onClick={(e) => e.stopPropagation()}>
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <h2 className="display text-4xl sm:text-5xl">{title}</h2>
+          <button onClick={onClose} className="btn px-3 py-1.5 text-sm" aria-label="Close">
+            ✕
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+function Toast({ children }: { children: React.ReactNode }) {
+  return createPortal(
+    <div className="slam fixed inset-x-4 top-4 z-[70] mx-auto max-w-md rounded-2xl border border-accent bg-bg/90 p-4 text-center text-sm font-bold shadow-[0_0_40px_var(--glow)]" style={{ animationDuration: '.4s' }}>
+      {children}
+    </div>,
+    document.body,
+  )
+}

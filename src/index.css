@@ -1,0 +1,217 @@
+@import "tailwindcss";
+
+/* Three selectable themes. Aura is the default: black, blood-red and violet glow. */
+:root,
+[data-theme="aura"] {
+  --bg: #050507;
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-2: rgba(255, 255, 255, 0.08);
+  --line: rgba(255, 255, 255, 0.1);
+  --text: #f4f1f6;
+  --muted: #9a93a3;
+  --accent: #ff2e63;
+  --accent-2: #8b5cf6;
+  --accent-3: #ffb547;
+  --glow: rgba(255, 46, 99, 0.45);
+  --display: "Anton", "Impact", sans-serif;
+  --body: "Inter", system-ui, sans-serif;
+  --radius: 18px;
+  color-scheme: dark;
+}
+
+[data-theme="ocean"] {
+  --bg: #030b17;
+  --surface: rgba(120, 190, 255, 0.05);
+  --surface-2: rgba(120, 190, 255, 0.1);
+  --line: rgba(140, 200, 255, 0.14);
+  --text: #e8f3ff;
+  --muted: #8aa3bd;
+  --accent: #5cc8ff;
+  --accent-2: #2f6bff;
+  --accent-3: #b8f2ff;
+  --glow: rgba(92, 200, 255, 0.4);
+  color-scheme: dark;
+}
+
+[data-theme="kawaii"] {
+  --bg: #fff5fa;
+  --surface: rgba(255, 255, 255, 0.7);
+  --surface-2: rgba(255, 182, 214, 0.25);
+  --line: rgba(214, 120, 170, 0.22);
+  --text: #4a2440;
+  --muted: #9b6a8a;
+  --accent: #ff6fae;
+  --accent-2: #a78bfa;
+  --accent-3: #6ee7c8;
+  --glow: rgba(255, 111, 174, 0.35);
+  --display: "Fredoka", "Anton", sans-serif;
+  --radius: 26px;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-3: var(--accent-3);
+  --font-display: var(--display);
+  --font-body: var(--body);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  transition: background 0.4s ease, color 0.4s ease;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.display {
+  font-family: var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.92;
+}
+
+[data-theme="kawaii"] .display {
+  text-transform: none;
+  font-weight: 700;
+}
+
+.glass {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.glow-text {
+  text-shadow: 0 0 28px var(--glow), 0 0 80px var(--glow);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.8rem 1.4rem;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+}
+.btn:hover {
+  transform: translateY(-1px);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 0 30px var(--glow);
+}
+[data-theme="kawaii"] .btn-primary {
+  color: #fff;
+}
+
+.chip {
+  border-radius: 999px;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 22px var(--glow);
+}
+
+.field {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.8rem 1rem;
+  color: var(--text);
+  outline: none;
+}
+.field:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--glow);
+}
+
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-theme="kawaii"] .grain::after {
+  display: none;
+}
+
+@keyframes slam {
+  0% { opacity: 0; transform: scale(2.4); filter: blur(12px); letter-spacing: 0.3em; }
+  60% { opacity: 1; transform: scale(0.96); filter: blur(0); letter-spacing: 0; }
+  100% { opacity: 1; transform: scale(1); }
+}
+.slam {
+  animation: slam 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-4px, 2px); }
+  40% { transform: translate(4px, -2px); }
+  60% { transform: translate(-3px, -1px); }
+  80% { transform: translate(3px, 1px); }
+}
+.shake {
+  animation: shake 0.35s linear;
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 var(--glow); }
+  100% { box-shadow: 0 0 0 28px transparent; }
+}
+.pulse-ring {
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
