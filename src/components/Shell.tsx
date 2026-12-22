@@ -32,7 +32,7 @@ export function ThemePicker() {
 }
 
 const link = ({ isActive }: { isActive: boolean }) =>
-  `rounded-full px-3 py-1.5 text-sm font-semibold transition ${isActive ? 'bg-surface-2 text-text' : 'text-muted hover:text-text'}`
+  `whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition ${isActive ? 'bg-surface-2 text-text' : 'text-muted hover:text-text'}`
 
 /** Page frame: background, top bar, click sparks. `bare` hides the nav (used during a session). */
 export default function Shell({ children, bare = false, loud = false, lightning = false }: { children: ReactNode; bare?: boolean; loud?: boolean; lightning?: boolean }) {
@@ -43,16 +43,19 @@ export default function Shell({ children, bare = false, loud = false, lightning 
       <div className="grain relative min-h-dvh">
         <Backdrop intensity={loud ? 'loud' : 'calm'} lightning={lightning} />
         {!bare && (
-          <header className="relative z-20 mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-4 sm:px-6">
+          <header className="relative z-20 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-4 sm:flex-nowrap sm:px-6">
             <NavLink to="/" className="display text-xl tracking-wide sm:text-2xl">
               TheReal<span className="text-accent glow-text">YOU</span>
             </NavLink>
-            <nav className="flex items-center gap-1">
+            <nav className="order-3 flex w-full items-center justify-center gap-1 sm:order-none sm:w-auto">
               <NavLink to={active ? '/session' : '/setup'} className={link}>
                 {active ? 'Session' : 'Lock in'}
               </NavLink>
               <NavLink to="/hype" className={link}>
                 Hype
+              </NavLink>
+              <NavLink to="/squad" className={link}>
+                Squad
               </NavLink>
             </nav>
             <ThemePicker />

@@ -18,6 +18,7 @@ The problem usually isn't a missing study technique. It's the phone. TheRealYOU 
 | ☕ **Breaks, your call** | On long sessions you can be offered breaks. Take them or keep going; the clock pauses while you rest. |
 | 🏆 **Rewards** | Finish and unlock free time plus what you chose: manga (MangaDex), music (Audius), hype edits, or plain phone time. Quit early and you get nothing. |
 | ⚡ **Hype Room** | *Diva mode*: cinematic lines slamming in over lightning. *Legends*: your favourite motivation reels (Instagram, YouTube Shorts, TikTok) through their official embeds. |
+| 👥 **Squad** | Study with friends (invite links) or find people studying the same subject or at the same uni. Members see each other's live timers. While you're in a session you get 1–10 texts an hour (set by the squad); after it ends, chat is unlimited. The limit is enforced in the database, not the browser. |
 | 🎨 **Themes** | Aura (default), Midnight Ocean, Kawaii. |
 
 ## Run it
@@ -29,16 +30,26 @@ npm test           # unit tests (timer, breaks, streaks, link parsing)
 npm run build
 ```
 
-No API keys needed. Progress is saved in your browser.
+No API keys are needed for solo mode. Progress is saved in your browser.
+
+### Squad backend (Supabase)
+
+```bash
+cp .env.example .env.local      # fill in your project URL and anon key
+supabase link --project-ref <ref>
+supabase db push                # applies supabase/migrations
+```
+
+Enable **Anonymous sign-ins** under Auth → Providers so people can jump in without an email. Database tests run the real migration in PGlite (`npm test`), so no Docker is needed.
 
 ## Roadmap
 
-- **Phase 2: Squad.** Accounts, inviting friends, matching with people studying the same subject or at the same uni. Chat is capped at 1–10 messages an hour during a session and unlimited after.
+- **Phase 2: Squad.** Built (see above). It goes live on the hosted site once the Supabase project is connected.
 - **Phase 3: Phone app.** A Capacitor build for Android that actually blocks other apps and lets only your gatekeepers' calls through (Do Not Disturb with priority contacts), followed by iOS through Apple's Screen Time API. A website can't control your phone, so these need the installed app.
 
 ## Built with
 
-React 19, TypeScript, Vite, Tailwind CSS 4, and animated components from [React Bits](https://reactbits.dev) (Aurora, Lightning, Particles, GlitchText, DecryptedText, RotatingText, ShinyText, StarBorder, ElectricBorder, ClickSpark, Magnet, CountUp). Music from the [Audius API](https://docs.audius.org), manga from the [MangaDex API](https://api.mangadex.org/docs/).
+React 19, TypeScript, Vite, Tailwind CSS 4, and animated components from [React Bits](https://reactbits.dev) (Aurora, Lightning, Particles, GlitchText, DecryptedText, RotatingText, ShinyText, StarBorder, ElectricBorder, ClickSpark, Magnet, CountUp). Realtime squads on [Supabase](https://supabase.com). Music from the [Audius API](https://docs.audius.org), manga from the [MangaDex API](https://api.mangadex.org/docs/).
 
 ## License
 

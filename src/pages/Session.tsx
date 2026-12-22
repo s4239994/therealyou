@@ -3,9 +3,12 @@ import { createPortal } from 'react-dom'
 import { Navigate, useNavigate } from 'react-router-dom'
 import RotatingText from '@/components/bits/RotatingText'
 import HypeRoom from '@/components/HypeRoom'
+import RoomChat from '@/components/RoomChat'
 import Shell from '@/components/Shell'
+import { useSquad } from '@/components/SquadProvider'
 import { SESSION_LINES } from '@/lib/lines'
 import { breakDue, formatClock, pause, progress, remaining, resume, skipBreak } from '@/lib/session'
+import { setSquadSession, useRoom } from '@/lib/squad'
 import { getState, setState, useStore, type ActiveSession } from '@/lib/store'
 
 function useNow(ms = 250) {
@@ -30,6 +33,16 @@ export default function Session() {
   const [hype, setHype] = useState(false)
   const [quit, setQuit] = useState(false)
   const [onBreak, setOnBreak] = useState<number | null>(null)
+  const [squadOpen, setSquadOpen] = useState(false)
+  const { user } = useSquad()
+  const roomId = s?.plan.room?.id
+  const live = s && !s.pausedAt ? s.endsAt : null
+
+  // Mirror the session to the squad: they see your timer, and the DB applies the chat limit.
+  // Breaks count as "not in session", so chat is free while you rest.
+  useEffect(() => {
+    if (roomId && user) void setSquadSession(roomId, user.id, live, getState().active?.plan.subject)
+  }, [roomId, user, live])
 
   // Count every escape from the tab.
   useEffect(() => {
@@ -62,13 +75,14 @@ export default function Session() {
 
   useEffect(() => {
     if (!done || !s) return
+    if (s.plan.room && user) void setSquadSession(s.plan.room.id, user.id, null)
     setState((st) => ({
       active: null,
       history: [{ subject: s.plan.subject, minutes: s.plan.minutes, finishedAt: Date.now(), escapes: s.escapes }, ...st.history],
     }))
     document.fullscreenElement && document.exitFullscreen().catch(() => {})
     navigate('/reward', { replace: true, state: { minutes: s.plan.minutes, reward: s.plan.reward, escapes: s.escapes } })
-  }, [done, s, navigate])
+  }, [done, s, navigate, user])
 
   if (!s) return <Navigate to="/setup" replace />
 
@@ -118,6 +132,11 @@ export default function Session() {
             <button className="btn btn-primary" onClick={() => setHype(true)}>
               ⚡ I'm fading
             </button>
+            {s.plan.room && user && (
+              <button className="btn" onClick={() => setSquadOpen(true)}>
+                💬 {s.plan.room.name}
+              </button>
+            )}
             <button className="btn" onClick={() => setQuit(true)}>
               Give up
             </button>
@@ -135,6 +154,12 @@ export default function Session() {
       {hype && (
         <Modal onClose={() => setHype(false)} title="Get your fire back">
           <HypeRoom compact />
+        </Modal>
+      )}
+
+      {squadOpen && s.plan.room && user && (
+        <Modal title={s.plan.room.name} onClose={() => setSquadOpen(false)}>
+          <SquadDrawer roomId={s.plan.room.id} userId={user.id} />
         </Modal>
       )}
 
@@ -179,6 +204,7 @@ export default function Session() {
             <button
               className="btn"
               onClick={() => {
+                if (s.plan.room && user) void setSquadSession(s.plan.room.id, user.id, null)
                 setState({ active: null })
                 document.fullscreenElement && document.exitFullscreen().catch(() => {})
                 navigate('/')
@@ -190,6 +216,22 @@ export default function Session() {
         </Modal>
       )}
     </Shell>
+  )
+}
+
+function SquadDrawer({ roomId, userId }: { roomId: string; userId: string }) {
+  const r = useRoom(roomId, userId)
+  const [now] = useState(() => Date.now())
+  if (r.loading || !r.room) return <div className="glass h-64 animate-pulse" />
+  const locked = r.members.filter((m) => m.session_ends_at && Date.parse(m.session_ends_at) > now)
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted">
+        <b className="text-accent">{locked.length}</b> of {r.members.length} locked in right now
+        {locked.length > 0 && `: ${locked.map((m) => '@' + (m.profile?.username ?? '?')).join(', ')}`}
+      </p>
+      <RoomChat room={r.room} members={r.members} messages={r.messages} left={r.left} me={userId} send={r.send} remove={r.remove} height="h-[40dvh]" />
+    </div>
   )
 }
 

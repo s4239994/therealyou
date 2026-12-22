@@ -27,6 +27,8 @@ export interface SessionPlan {
   /** Minutes between break offers. 0 means no breaks. */
   breakEvery: number
   breakLength: number
+  /** Squad this session is shared with (Phase 2). */
+  room?: { id: string; name: string } | null
 }
 
 export interface ActiveSession {
@@ -60,6 +62,8 @@ export interface State {
   active: ActiveSession | null
   history: CompletedSession[]
   clips: HypeClip[]
+  /** User ids hidden from squad chat on this device. */
+  blocked: string[]
 }
 
 export const DEFAULT_PLAN: SessionPlan = {
@@ -87,6 +91,7 @@ const initial: State = {
   active: null,
   history: [],
   clips: STARTER_CLIPS,
+  blocked: [],
 }
 
 function load(): State {

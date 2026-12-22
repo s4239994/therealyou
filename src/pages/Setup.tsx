@@ -56,6 +56,16 @@ export default function Setup() {
           {step === 0 && (
             <Step title="What are we conquering?" sub="Name it. Then time it.">
               <input className="field mb-6 text-lg" placeholder="e.g. Organic chemistry, Chapter 4" value={plan.subject} onChange={(e) => set({ subject: e.target.value })} autoFocus />
+              {plan.room && (
+                <div className="glass mb-6 flex items-center justify-between gap-3 p-3 pl-4">
+                  <span className="text-sm">
+                    👥 Locking in with <b className="text-accent">{plan.room.name}</b>. They'll see your timer, and chat drops to the squad's hourly limit.
+                  </span>
+                  <button className="btn shrink-0 px-3 py-1.5 text-xs" onClick={() => set({ room: null })}>
+                    Go solo
+                  </button>
+                </div>
+              )}
               <div className="mb-4 flex flex-wrap gap-2">
                 {DURATIONS.map((m) => (
                   <button key={m} className="chip" aria-pressed={plan.minutes === m} onClick={() => set({ minutes: m })}>

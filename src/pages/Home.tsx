@@ -11,13 +11,13 @@ import { streakDays } from '@/lib/session'
 import { useStore } from '@/lib/store'
 import { ACCENT } from '@/lib/theme'
 
-const FEATURES = [
+const FEATURES: { icon: string; title: string; body: string; to?: string }[] = [
   { icon: '🔒', title: 'Phone goes dark', body: 'Set the timer. Everything else gets shut out until you’re done.' },
   { icon: '📞', title: 'Gatekeepers only', body: 'Pick who can still reach you. Mum gets through. The group chat doesn’t.' },
   { icon: '🎧', title: 'Walk-in song', body: 'One track of your choice before you start. Your entrance music.' },
   { icon: '🏆', title: 'Earned rewards', body: 'Finish and unlock what you love: manga, music, hype edits or free time.' },
   { icon: '⚡', title: 'Hype Room', body: 'Fading? Hit the button. Cinematic hype that drags you back in.' },
-  { icon: '👥', title: 'Lock in together', body: 'Study with friends or people from your uni. Max 10 texts an hour.', soon: true },
+  { icon: '👥', title: 'Lock in together', body: 'Study with friends or people from your uni. A few texts an hour while you grind, unlimited after.', to: '/squad' },
 ]
 
 export default function Home() {
@@ -90,7 +90,7 @@ export default function Home() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f) => (
             <div key={f.title} className="glass relative p-6 transition hover:-translate-y-1 hover:bg-surface-2">
-              {f.soon && <span className="absolute right-4 top-4 rounded-full bg-accent-2/20 px-2 py-0.5 text-[10px] font-bold tracking-widest text-accent-2 uppercase">Soon</span>}
+              {f.to && <Link to={f.to} className="absolute inset-0" aria-label={f.title} />}
               <div className="mb-3 text-3xl">{f.icon}</div>
               <h3 className="mb-1 text-lg font-black">{f.title}</h3>
               <p className="text-sm text-muted">{f.body}</p>
