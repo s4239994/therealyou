@@ -44,7 +44,7 @@ Enable **Anonymous sign-ins** under Auth → Providers so people can jump in wit
 
 ## Roadmap
 
-- **Phase 2: Squad.** Built (see above). It goes live on the hosted site once the Supabase project is connected.
+- ~~**Phase 2: Squad.**~~ Live.
 - **Phase 3: Phone app.** A Capacitor build for Android that actually blocks other apps and lets only your gatekeepers' calls through (Do Not Disturb with priority contacts), followed by iOS through Apple's Screen Time API. A website can't control your phone, so these need the installed app.
 
 ## Built with

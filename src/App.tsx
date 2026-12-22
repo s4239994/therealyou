@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import ErrorBoundary from '@/components/ErrorBoundary'
 import SquadProvider from '@/components/SquadProvider'
 import Home from '@/pages/Home'
 
@@ -14,6 +15,7 @@ const Join = lazy(() => import('@/pages/Join'))
 
 export default function App() {
   return (
+    <ErrorBoundary>
     <HashRouter>
       <SquadProvider>
         <Suspense fallback={<div className="min-h-dvh bg-bg" />}>
@@ -32,5 +34,6 @@ export default function App() {
         </Suspense>
       </SquadProvider>
     </HashRouter>
+    </ErrorBoundary>
   )
 }

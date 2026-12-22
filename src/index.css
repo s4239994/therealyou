@@ -215,3 +215,9 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}

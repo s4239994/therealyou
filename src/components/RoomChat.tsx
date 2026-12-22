@@ -32,7 +32,10 @@ export default function RoomChat({
   const names = useMemo(() => new Map(members.map((m) => [m.user_id, m.profile?.username ?? 'someone'])), [members])
   const visible = messages.filter((m) => !blocked.includes(m.user_id))
 
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [visible.length])
+  useEffect(() => {
+    const box = end.current
+    if (box) box.scrollTop = box.scrollHeight
+  }, [visible.length])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -67,7 +70,7 @@ export default function RoomChat({
         </div>
       )}
 
-      <div className={`glass ${height} space-y-3 overflow-y-auto p-4`}>
+      <div ref={end} className={`glass ${height} space-y-3 overflow-y-auto p-4`}>
         {visible.length === 0 && <p className="py-10 text-center text-sm text-muted">No messages yet. Say what you're working on.</p>}
         {visible.map((m) => {
           const mine = m.user_id === me
@@ -117,7 +120,6 @@ export default function RoomChat({
             </div>
           )
         })}
-        <div ref={end} />
       </div>
 
       <form onSubmit={submit} className="flex gap-2">
