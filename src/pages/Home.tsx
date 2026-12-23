@@ -12,8 +12,8 @@ import { useStore } from '@/lib/store'
 import { ACCENT } from '@/lib/theme'
 
 const FEATURES: { icon: string; title: string; body: string; to?: string }[] = [
-  { icon: '🔒', title: 'Phone goes dark', body: 'Set the timer. Everything else gets shut out until you’re done.' },
-  { icon: '📞', title: 'Gatekeepers only', body: 'Pick who can still reach you. Mum gets through. The group chat doesn’t.' },
+  { icon: '🔒', title: 'Phone goes dark', body: 'Set the timer. Every other app gets shut out until you’re done. (Android app)', to: '/phone' },
+  { icon: '📞', title: 'Gatekeepers only', body: 'Pick who can still reach you. Mum gets through. The group chat doesn’t.', to: '/phone' },
   { icon: '🎧', title: 'Walk-in song', body: 'One track of your choice before you start. Your entrance music.' },
   { icon: '🏆', title: 'Earned rewards', body: 'Finish and unlock what you love: manga, music, hype edits or free time.' },
   { icon: '⚡', title: 'Hype Room', body: 'Fading? Hit the button. Cinematic hype that drags you back in.' },

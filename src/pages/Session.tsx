@@ -7,6 +7,7 @@ import RoomChat from '@/components/RoomChat'
 import Shell from '@/components/Shell'
 import { useSquad } from '@/components/SquadProvider'
 import { SESSION_LINES } from '@/lib/lines'
+import { isNative, Lockdown } from '@/lib/native'
 import { breakDue, formatClock, pause, progress, remaining, resume, skipBreak } from '@/lib/session'
 import { setSquadSession, useRoom } from '@/lib/squad'
 import { getState, setState, useStore, type ActiveSession } from '@/lib/store'
@@ -44,6 +45,19 @@ export default function Session() {
     if (roomId && user) void setSquadSession(roomId, user.id, live, getState().active?.plan.subject)
   }, [roomId, user, live])
 
+  // Android app: lock the phone while the clock runs, release it during breaks.
+  useEffect(() => {
+    if (!isNative) return
+    const a = getState().active
+    if (live && a) {
+      const numbers = a.plan.callers.map((c) => c.phone).filter((n): n is string => !!n)
+      Lockdown.start({ endsAt: live, numbers }).catch(() => {})
+      if (getState().hardMode) Lockdown.pin().catch(() => {})
+    } else if (a) {
+      Lockdown.stop().catch(() => {})
+    }
+  }, [live])
+
   // Count every escape from the tab.
   useEffect(() => {
     const onVis = () => {
@@ -76,6 +90,7 @@ export default function Session() {
   useEffect(() => {
     if (!done || !s) return
     if (s.plan.room && user) void setSquadSession(s.plan.room.id, user.id, null)
+    if (isNative) Lockdown.stop().catch(() => {})
     setState((st) => ({
       active: null,
       history: [{ subject: s.plan.subject, minutes: s.plan.minutes, finishedAt: Date.now(), escapes: s.escapes }, ...st.history],
@@ -205,6 +220,7 @@ export default function Session() {
               className="btn"
               onClick={() => {
                 if (s.plan.room && user) void setSquadSession(s.plan.room.id, user.id, null)
+                if (isNative) Lockdown.stop().catch(() => {})
                 setState({ active: null })
                 document.fullscreenElement && document.exitFullscreen().catch(() => {})
                 navigate('/')

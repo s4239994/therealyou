@@ -12,6 +12,7 @@ const Hype = lazy(() => import('@/pages/Hype'))
 const Squad = lazy(() => import('@/pages/Squad'))
 const Room = lazy(() => import('@/pages/Room'))
 const Join = lazy(() => import('@/pages/Join'))
+const Phone = lazy(() => import('@/pages/Phone'))
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
             <Route path="/squad" element={<Squad />} />
             <Route path="/squad/:id" element={<Room />} />
             <Route path="/join/:code" element={<Join />} />
+            <Route path="/phone" element={<Phone />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

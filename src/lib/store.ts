@@ -64,6 +64,8 @@ export interface State {
   clips: HypeClip[]
   /** User ids hidden from squad chat on this device. */
   blocked: string[]
+  /** Android: also pin the screen during sessions. */
+  hardMode: boolean
 }
 
 export const DEFAULT_PLAN: SessionPlan = {
@@ -92,6 +94,7 @@ const initial: State = {
   history: [],
   clips: STARTER_CLIPS,
   blocked: [],
+  hardMode: false,
 }
 
 function load(): State {

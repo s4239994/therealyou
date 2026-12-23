@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import StarBorder from '@/components/bits/StarBorder'
 import Shell from '@/components/Shell'
 import TrackSearch from '@/components/TrackSearch'
 import { toEmbed } from '@/lib/embed'
+import { isNative, Lockdown } from '@/lib/native'
 import { setState, uid, useStore, type RewardKind, type SessionPlan } from '@/lib/store'
 import { ACCENT } from '@/lib/theme'
 
@@ -172,9 +173,24 @@ function Gatekeepers({ plan, set }: { plan: SessionPlan; set: (p: Partial<Sessio
   }
   return (
     <Step title="Who can still reach you?" sub="Everyone else hits a wall until you're done. Choose wisely.">
+      {isNative && (
+        <button
+          className="btn btn-primary mb-3 w-full sm:w-auto"
+          onClick={async () => {
+            try {
+              const c = await Lockdown.pickContact()
+              if (!plan.callers.some((x) => x.phone === c.number)) set({ callers: [...plan.callers, { id: uid(), name: c.name, phone: c.number }] })
+            } catch {
+              /* picker cancelled */
+            }
+          }}
+        >
+          📇 Pick from contacts
+        </button>
+      )}
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
         <input className="field" placeholder="Name (e.g. Mum)" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
-        <input className="field" placeholder="Phone (optional)" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+        <input className="field" placeholder={isNative ? 'Phone number' : 'Phone (optional)'} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         <button className="btn btn-primary shrink-0" onClick={add}>
           + Allow
         </button>
@@ -184,15 +200,30 @@ function Gatekeepers({ plan, set }: { plan: SessionPlan; set: (p: Partial<Sessio
         {plan.callers.map((c) => (
           <span key={c.id} className="chip flex items-center gap-2" aria-pressed>
             📞 {c.name}
+            {isNative && !c.phone && <span title="No number: their calls can't be recognised">⚠️</span>}
             <button aria-label={`Remove ${c.name}`} onClick={() => set({ callers: plan.callers.filter((x) => x.id !== c.id) })} className="opacity-70 hover:opacity-100">
               ✕
             </button>
           </span>
         ))}
       </div>
-      <p className="glass p-4 text-xs text-muted">
-        In the browser we keep you in full-screen focus mode and count every time you leave. Real call blocking and app lockdown come with the TheRealYOU phone app.
-      </p>
+      {isNative ? (
+        <p className="glass p-4 text-xs text-muted">
+          Calls from anyone else are rejected and show up as missed calls for later. Needs call screening switched on in{' '}
+          <Link to="/phone" className="text-accent underline">
+            phone setup
+          </Link>
+          .
+        </p>
+      ) : (
+        <p className="glass p-4 text-xs text-muted">
+          In the browser we keep you in full-screen focus mode and count every time you leave. Real call blocking and app lockdown need the{' '}
+          <Link to="/phone" className="text-accent underline">
+            Android app
+          </Link>
+          .
+        </p>
+      )}
     </Step>
   )
 }
