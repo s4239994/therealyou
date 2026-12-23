@@ -19,6 +19,7 @@ The problem usually isn't a missing study technique. It's the phone. TheRealYOU 
 | 🏆 **Rewards** | Finish and unlock free time plus what you chose: manga (MangaDex), music (Audius), hype edits, or plain phone time. Quit early and you get nothing. |
 | ⚡ **Hype Room** | *Diva mode*: cinematic lines slamming in over lightning. *Legends*: your favourite motivation reels (Instagram, YouTube Shorts, TikTok) through their official embeds. |
 | 👥 **Squad** | Study with friends (invite links) or find people studying the same subject or at the same uni. Members see each other's live timers. While you're in a session you get 1–10 texts an hour (set by the squad); after it ends, chat is unlimited. The limit is enforced in the database, not the browser. |
+| 📱 **Android lockdown** | The Android app ([download](https://github.com/s4239994/therealyou/releases/download/android-latest/TheRealYOU.apk)) blocks every other app for the session (usage access + a full-screen LOCKED IN overlay), lets only your gatekeepers' calls ring (call screening; everyone else becomes a missed call), silences notifications with Do Not Disturb and restores your settings afterwards. Optional hard mode pins the screen. |
 | 🎨 **Themes** | Aura (default), Midnight Ocean, Kawaii. |
 
 ## Run it
@@ -42,14 +43,26 @@ supabase db push                # applies supabase/migrations
 
 Enable **Anonymous sign-ins** under Auth → Providers so people can jump in without an email. Database tests run the real migration in PGlite (`npm test`), so no Docker is needed.
 
+### Android app
+
+CI builds, unit-tests, signs and publishes the APK on every push to `main`. To build locally (needs the Android SDK and JDK 21):
+
+```bash
+npm run build && npx cap sync android
+cd android && ./gradlew assembleDebug
+```
+
+Native code lives in `android/app/src/main/java/com/s4239994/therealyou/`: `LockdownPlugin` (JS bridge), `LockdownService` (app blocking), `GatekeeperScreeningService` (calls) and `LockdownState` (shared state + Do Not Disturb).
+
 ## Roadmap
 
 - ~~**Phase 2: Squad.**~~ Live.
-- **Phase 3: Phone app.** A Capacitor build for Android that actually blocks other apps and lets only your gatekeepers' calls through (Do Not Disturb with priority contacts), followed by iOS through Apple's Screen Time API. A website can't control your phone, so these need the installed app.
+- **Phase 3: Android app.** Built and published as an APK (see above). Real-device testing in progress.
+- **iOS.** Needs Apple's Family Controls entitlement for Screen Time app blocking.
 
 ## Built with
 
-React 19, TypeScript, Vite, Tailwind CSS 4, and animated components from [React Bits](https://reactbits.dev) (Aurora, Lightning, Particles, GlitchText, DecryptedText, RotatingText, ShinyText, StarBorder, ElectricBorder, ClickSpark, Magnet, CountUp). Realtime squads on [Supabase](https://supabase.com). Music from the [Audius API](https://docs.audius.org), manga from the [MangaDex API](https://api.mangadex.org/docs/).
+React 19, TypeScript, Vite, Capacitor 9 (Android, native Java plugin), Tailwind CSS 4, and animated components from [React Bits](https://reactbits.dev) (Aurora, Lightning, Particles, GlitchText, DecryptedText, RotatingText, ShinyText, StarBorder, ElectricBorder, ClickSpark, Magnet, CountUp). Realtime squads on [Supabase](https://supabase.com). Music from the [Audius API](https://docs.audius.org), manga from the [MangaDex API](https://api.mangadex.org/docs/).
 
 ## License
 

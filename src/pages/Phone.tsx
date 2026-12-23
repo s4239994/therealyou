@@ -36,7 +36,7 @@ export default function Phone() {
         {!isNative ? (
           <div className="space-y-6">
             <p className="text-muted">
-              A website can't control your phone. The TheRealYOU Android app can: it blocks every other app while you study, only lets your gatekeepers' calls ring, and silences
+              A website can't control your phone. TheRealYOU's Android app can: it blocks every other app while you study, only lets your gatekeepers' calls ring, and silences
               notifications until the timer ends.
             </p>
             <a href={APK_URL} className="btn btn-primary text-lg">
