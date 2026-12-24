@@ -11,7 +11,10 @@ echo
 read -r -p "Gmail address that sends the login emails: " SMTP_USER
 read -r -s -p "16-character app password (hidden as you type): " SMTP_PASS
 echo
-SMTP_PASS="${SMTP_PASS// /}" # Google shows it with spaces; strip them
+# App passwords are 16 letters. Google shows them with spaces, and Windows pastes can add
+# invisible characters (\r, tabs, non-breaking spaces), so keep letters only.
+SMTP_PASS=$(printf '%s' "$SMTP_PASS" | tr -cd 'A-Za-z')
+SMTP_USER=$(printf '%s' "$SMTP_USER" | tr -d '[:space:]')
 
 if [[ ! "$SMTP_USER" =~ ^[^@[:space:]]+@[^@[:space:]]+$ ]]; then
   echo "That doesn't look like an email address." >&2
