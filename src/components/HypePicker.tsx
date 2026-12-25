@@ -20,7 +20,7 @@ export default function HypePicker({ onPick, pickedId }: { onPick: (t: Track) =>
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {VIBES.map((v) => {
           const on = !lang && vibe === v.id
           const card = (

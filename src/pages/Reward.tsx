@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import CountUp from '@/components/bits/CountUp'
-import GlitchText from '@/components/bits/GlitchText'
+import GradientText from '@/components/bits/GradientText'
 import ShinyText from '@/components/bits/ShinyText'
 import HypeRoom from '@/components/HypeRoom'
 import Shell from '@/components/Shell'
@@ -9,7 +9,7 @@ import TrackSearch from '@/components/TrackSearch'
 import { searchManga, type Manga } from '@/lib/api'
 import { earnedMinutes, formatClock } from '@/lib/session'
 import { useStore, type RewardKind } from '@/lib/store'
-import { ACCENT } from '@/lib/theme'
+import { ACCENT, ACCENT_2 } from '@/lib/theme'
 
 interface RewardState {
   minutes: number
@@ -34,9 +34,9 @@ export default function Reward() {
       <section className="mx-auto max-w-5xl px-4 py-12 text-center sm:px-6">
         <ShinyText text="session complete" className="text-xs font-bold tracking-[0.4em] uppercase" />
         <h1 className="display mt-4 text-[clamp(3rem,12vw,9rem)]">
-          <GlitchText mode="rgb" speed={0.6} intensity={0.6} shadowColors={[accent, '#8b5cf6']} className="!font-[inherit]">
+          <GradientText colors={[accent, ACCENT_2[theme], '#ffffff', accent]} animationSpeed={4} glow={1}>
             CONQUERED
-          </GlitchText>
+          </GradientText>
         </h1>
         <div className="mx-auto mt-8 grid max-w-xl grid-cols-3 gap-3">
           <Big label="min locked in">

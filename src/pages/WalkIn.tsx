@@ -51,7 +51,7 @@ export default function WalkIn() {
   const yt = song && song.source !== 'audius' ? { src: embedSrc({ kind: song.source === 'ytlist' ? 'playlist' : 'video', id: song.id, title: song.title }) } : null
 
   return (
-    <Shell bare loud lightning>
+    <Shell bare loud>
       <section className="flex min-h-dvh flex-col items-center justify-center gap-8 px-4 text-center">
         {count !== null ? (
           <p key={count} className="display slam glow-text text-[clamp(8rem,35vw,22rem)] text-accent">

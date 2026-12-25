@@ -1,46 +1,84 @@
+import { useEffect, useState } from 'react'
+import { Flame, Lock, PhoneOff, Trophy, Users, Music } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import CircularText from '@/components/bits/CircularText'
 import CountUp from '@/components/bits/CountUp'
-import GlitchText from '@/components/bits/GlitchText'
-import Magnet from '@/components/bits/Magnet'
+import Orb from '@/components/bits/Orb'
 import RotatingText from '@/components/bits/RotatingText'
+import ScrollVelocity from '@/components/bits/ScrollVelocity'
 import ShinyText from '@/components/bits/ShinyText'
-import StarBorder from '@/components/bits/StarBorder'
+import SpotlightCard from '@/components/bits/SpotlightCard'
+import TextPressure from '@/components/bits/TextPressure'
 import Shell from '@/components/Shell'
 import { HERO_ROTATE } from '@/lib/lines'
 import { streakDays } from '@/lib/session'
 import { useStore } from '@/lib/store'
-import { ACCENT } from '@/lib/theme'
+import { ACCENT, BG, ORB } from '@/lib/theme'
 
-const FEATURES: { icon: string; title: string; body: string; to?: string }[] = [
-  { icon: '🔒', title: 'Phone goes dark', body: 'Set the timer. Every other app gets shut out until you’re done. (Android app)', to: '/phone' },
-  { icon: '📞', title: 'Gatekeepers only', body: 'Pick who can still reach you. Mum gets through. The group chat doesn’t.', to: '/phone' },
-  { icon: '🎧', title: 'Walk-in song', body: 'One track of your choice before you start. Your entrance music.' },
-  { icon: '🏆', title: 'Earned rewards', body: 'Finish and unlock what you love: manga, music, hype edits or free time.' },
-  { icon: '⚡', title: 'Hype Room', body: 'Fading? Hit the button. Cinematic hype that drags you back in.' },
-  { icon: '👥', title: 'Lock in together', body: 'Study with friends or people from your uni. A few texts an hour while you grind, unlimited after.', to: '/squad' },
+const FEATURES = [
+  { icon: PhoneOff, title: 'Phone goes dark', body: 'Every other app locks until the timer ends.', to: '/phone' },
+  { icon: Lock, title: 'Gatekeepers only', body: 'Mum gets through. The group chat doesn’t.', to: '/setup' },
+  { icon: Music, title: 'Walk-in song', body: 'Your entrance music before every session.', to: '/setup' },
+  { icon: Flame, title: 'Hype on demand', body: 'Phonk, speeches, songs in 10 languages.', to: '/hype' },
+  { icon: Trophy, title: 'Earn your reward', body: 'Manga, music or free time. Quit and you get nothing.', to: '/setup' },
+  { icon: Users, title: 'Lock in together', body: 'Study with your uni. Few texts while you grind.', to: '/squad' },
 ]
+
+function useOrbSize() {
+  const calc = () => Math.round(Math.min(window.innerWidth * 0.82, 440))
+  const [size, setSize] = useState(calc)
+  useEffect(() => {
+    const on = () => setSize(calc())
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return size
+}
 
 export default function Home() {
   const navigate = useNavigate()
   const history = useStore((s) => s.history)
   const active = useStore((s) => s.active)
   const theme = useStore((s) => s.theme)
+  const size = useOrbSize()
   const totalMin = history.reduce((n, h) => n + h.minutes, 0)
   const streak = streakDays(history)
-  const accent = ACCENT[theme]
+  const go = () => navigate(active ? '/session' : '/setup')
+  const ink = theme === 'kawaii' ? '#4a2440' : '#f4f1f6'
 
   return (
     <Shell loud>
-      <section className="mx-auto flex min-h-[88dvh] max-w-6xl flex-col items-center justify-center px-4 text-center sm:px-6">
-        <ShinyText text="phone down. head up." className="mb-6 text-xs font-bold tracking-[0.4em] uppercase" speed={3} />
+      {/* ── hero: the orb is the button ── */}
+      <section className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-6 text-center sm:px-6">
+        <ShinyText text="phone down · head up" className="mb-2 text-[11px] font-bold tracking-[0.5em] uppercase" speed={3} />
 
-        <h1 className="display text-[clamp(3.6rem,15vw,12rem)]">
-          <GlitchText speed={0.6} intensity={0.6} mode="rgb" shadowColors={[accent, theme === 'kawaii' ? '#a78bfa' : '#8b5cf6']} className="!font-[inherit]">
-            THE REAL YOU
-          </GlitchText>
-        </h1>
+        <div className="h-[clamp(64px,15vw,150px)] w-full max-w-5xl">
+          <TextPressure text="THE REAL YOU" textColor={ink} minFontSize={44} weight width italic={false} idle="wave" idleSpeed={0.6} />
+        </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 text-[clamp(1.3rem,4vw,2.4rem)] font-black">
+        <button onClick={go} aria-label={active ? 'Back to your session' : 'Lock in now'} className="group relative mt-2 grid place-items-center" style={{ width: size, height: size }}>
+          <div className="orb-mask absolute inset-[4%]">
+            <Orb colors={ORB[theme]} backgroundColor={BG[theme]} glow={1.4} hoverIntensity={1.4} speed={0.8} />
+          </div>
+          <div className="pointer-events-none absolute inset-0 grid place-items-center">
+            <CircularText
+              text={active ? 'BACK TO IT ✦ ' : 'TAP TO LOCK IN ✦ '}
+              repeat={active ? 5 : 4}
+              size={Math.round(size * 0.96)}
+              fontSize={Math.max(12, size / 24)}
+              fontWeight={900}
+              letterSpacing={1}
+              spinDuration={28}
+              color={ink}
+              onHover="speedUp"
+            />
+          </div>
+          <span className="display pointer-events-none relative text-[clamp(2.2rem,9vw,3.8rem)] text-white drop-shadow-[0_4px_30px_rgba(0,0,0,.6)] transition group-hover:scale-110 group-active:scale-95">
+            {active ? 'Resume' : 'Lock in'}
+          </span>
+        </button>
+
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 text-[clamp(1.1rem,4vw,1.8rem)] font-black">
           <span className="text-muted">The real you</span>
           <RotatingText
             texts={HERO_ROTATE}
@@ -51,25 +89,8 @@ export default function Home() {
           />
         </div>
 
-        <div className="mt-12 flex flex-col items-center gap-4 sm:flex-row">
-          <Magnet padding={80} magnetStrength={3}>
-            <StarBorder
-              as="button"
-              color="#ffffff" backgroundColor={accent} textColor="#ffffff" glow={1.4}
-              duration={4}
-              onClick={() => navigate(active ? '/session' : '/setup')}
-              className="display px-10 py-5 text-2xl tracking-wider"
-            >
-              {active ? 'Back to session' : 'Lock in now'}
-            </StarBorder>
-          </Magnet>
-          <Link to="/hype" className="btn">
-            ⚡ I need hype first
-          </Link>
-        </div>
-
         {history.length > 0 && (
-          <div className="mt-14 grid grid-cols-3 gap-3 sm:gap-6">
+          <div className="mt-10 grid w-full max-w-xl grid-cols-3 gap-3">
             <Stat label="minutes locked">
               <CountUp to={totalMin} duration={1.6} separator="," />
             </Stat>
@@ -83,20 +104,49 @@ export default function Home() {
         )}
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-        <h2 className="display mb-8 text-center text-4xl sm:text-6xl">
+      {/* ── marquee ── */}
+      <div className="my-16 -rotate-2 border-y border-line bg-surface py-4 backdrop-blur-md">
+        <ScrollVelocity
+          texts={['PHONE DOWN ✦ HEAD UP ✦ NO EXCUSES ✦', 'LOCK IN ✦ STAY IN THE ROOM ✦ BECOME HER ✦ BECOME HIM ✦']}
+          velocity={60}
+          className="display"
+          fontSize="clamp(2rem, 6vw, 4.5rem)"
+          color={ACCENT[theme]}
+          outlineAlternate
+          fadeEdges
+          parallaxClassName="py-1.5"
+        />
+      </div>
+
+      {/* ── features ── */}
+      <section className="mx-auto max-w-6xl px-4 sm:px-6">
+        <h2 className="display mb-8 text-center text-[clamp(2.4rem,7vw,4.5rem)]">
           How you <span className="text-accent glow-text">lock in</span>
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f) => (
-            <div key={f.title} className="glass relative p-6 transition hover:-translate-y-1 hover:bg-surface-2">
-              {f.to && <Link to={f.to} className="absolute inset-0" aria-label={f.title} />}
-              <div className="mb-3 text-3xl">{f.icon}</div>
-              <h3 className="mb-1 text-lg font-black">{f.title}</h3>
-              <p className="text-sm text-muted">{f.body}</p>
-            </div>
+            <Link key={f.title} to={f.to} className="block">
+              <SpotlightCard spotlightColor={`${ACCENT[theme]}55`} theme={theme === 'kawaii' ? 'light' : 'dark'} className="h-full rounded-[var(--radius)] p-6">
+                <f.icon className="mb-4 text-accent" size={28} strokeWidth={2.2} />
+                <h3 className="display mb-1 text-2xl">{f.title}</h3>
+                <p className="text-sm text-muted">{f.body}</p>
+              </SpotlightCard>
+            </Link>
           ))}
         </div>
+      </section>
+
+      {/* ── closer ── */}
+      <section className="mx-auto max-w-3xl px-4 py-24 text-center">
+        <p className="display text-[clamp(2.4rem,8vw,5rem)] leading-[0.95]">
+          Nobody is coming
+          <br />
+          to <span className="text-accent glow-text">save you.</span>
+        </p>
+        <p className="mt-4 text-muted">Good thing you showed up.</p>
+        <button onClick={go} className="btn btn-primary mt-8 px-8 py-4 text-lg">
+          {active ? 'Back to your session' : 'Lock in now'} →
+        </button>
       </section>
     </Shell>
   )
@@ -104,9 +154,9 @@ export default function Home() {
 
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="glass px-4 py-3 sm:px-8 sm:py-5">
+    <div className="glass px-3 py-3 sm:px-6 sm:py-4">
       <div className="display text-3xl text-accent sm:text-5xl">{children}</div>
-      <div className="mt-1 text-[10px] font-bold tracking-widest text-muted uppercase sm:text-xs">{label}</div>
+      <div className="mt-1 text-[10px] font-bold tracking-widest text-muted uppercase">{label}</div>
     </div>
   )
 }

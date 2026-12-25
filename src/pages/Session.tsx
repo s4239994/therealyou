@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Navigate, useNavigate } from 'react-router-dom'
+import Orb from '@/components/bits/Orb'
 import RotatingText from '@/components/bits/RotatingText'
 import HypeRoom from '@/components/HypeRoom'
 import LockSetup from '@/components/LockSetup'
@@ -12,6 +13,7 @@ import { isNative, Lockdown } from '@/lib/native'
 import { breakDue, formatClock, pause, progress, remaining, resume, skipBreak } from '@/lib/session'
 import { setSquadSession, useRoom } from '@/lib/squad'
 import { getState, setState, useStore, type ActiveSession } from '@/lib/store'
+import { BG, ORB } from '@/lib/theme'
 
 function useNow(ms = 250) {
   const [now, setNow] = useState(() => Date.now())
@@ -30,6 +32,7 @@ const update = (fn: (s: ActiveSession) => ActiveSession) => {
 export default function Session() {
   const navigate = useNavigate()
   const s = useStore((x) => x.active)
+  const theme = useStore((x) => x.theme)
   const now = useNow()
   const [left, setLeft] = useState(false)
   const [hype, setHype] = useState(false)
@@ -145,7 +148,11 @@ export default function Session() {
 
         <div className="flex flex-col items-center">
           {s.plan.subject && <p className="mb-4 max-w-xl text-lg font-semibold text-muted">{s.plan.subject}</p>}
-          <div className="relative grid aspect-square w-[min(78vw,440px)] place-items-center">
+          <div className="relative grid aspect-square w-[min(80vw,460px)] place-items-center">
+            {/* The orb is you: it burns brighter the closer you get. */}
+            <div className="orb-mask absolute inset-[2%]">
+              <Orb colors={ORB[theme]} backgroundColor={BG[theme]} glow={0.7 + p * 1.6} speed={0.5 + p * 0.8} hoverIntensity={0.6} followCursor={false} clickPulse={false} />
+            </div>
             <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
               <circle cx="50" cy="50" r={R} fill="none" stroke="var(--line)" strokeWidth="2" />
               <circle

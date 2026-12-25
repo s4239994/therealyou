@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import BlurText from '@/components/bits/BlurText'
 import StarBorder from '@/components/bits/StarBorder'
 import Shell from '@/components/Shell'
 import HypePicker from '@/components/HypePicker'
@@ -190,7 +191,9 @@ export default function Setup() {
 function Step({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
   return (
     <div>
-      <h1 className="display mb-2 text-5xl sm:text-7xl">{title}</h1>
+      <h1 className="display mb-2 text-5xl sm:text-7xl">
+        <BlurText key={title} text={title} animateBy="words" delay={70} className="justify-start" />
+      </h1>
       <p className="mb-8 text-muted">{sub}</p>
       {children}
     </div>

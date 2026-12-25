@@ -16,18 +16,8 @@ export interface Vibe {
   lists: HypeList[]
 }
 
-/** Language-free vibes: the sounds behind reels and edits. */
+/** Language-free vibes. */
 export const VIBES: Vibe[] = [
-  {
-    id: 'edits',
-    icon: '🎬',
-    name: 'Edit audios',
-    blurb: 'The songs behind the reels',
-    lists: [
-      { id: 'PLA_WG03JmbTDfU1JqJA1NgOCHwcRoWPV6', title: 'Best edit audios', by: 'Lola', count: 200 },
-      { id: 'PLvafA5XpvVk3VctsPY-7ERzIL3SVody1z', title: 'Desi edit audios', by: 'LNYCAMS', count: 22 },
-    ],
-  },
   {
     id: 'aura',
     icon: '😈',
