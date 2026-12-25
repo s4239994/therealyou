@@ -4,7 +4,7 @@ import DecryptedText from '@/components/bits/DecryptedText'
 import StarBorder from '@/components/bits/StarBorder'
 import Shell from '@/components/Shell'
 import { streamUrl } from '@/lib/api'
-import { toEmbed } from '@/lib/embed'
+import { embedSrc, stopPlayer } from '@/lib/player'
 import { startSession } from '@/lib/session'
 import { setState, useStore } from '@/lib/store'
 import { ACCENT } from '@/lib/theme'
@@ -19,6 +19,11 @@ export default function WalkIn() {
   const audio = useRef<HTMLAudioElement | null>(null)
   const song = plan.song
   const accent = ACCENT[theme]
+
+  // Your entrance song gets the stage: pause any hype music already playing.
+  useEffect(() => {
+    if (song) stopPlayer()
+  }, [song])
 
   useEffect(() => {
     if (song?.source !== 'audius') return
@@ -43,7 +48,7 @@ export default function WalkIn() {
 
   if (active) return <Navigate to="/session" replace />
 
-  const yt = song?.source === 'youtube' ? toEmbed(`https://youtu.be/${song.id}`, true) : null
+  const yt = song && song.source !== 'audius' ? { src: embedSrc({ kind: song.source === 'ytlist' ? 'playlist' : 'video', id: song.id, title: song.title }) } : null
 
   return (
     <Shell bare loud lightning>
@@ -59,7 +64,7 @@ export default function WalkIn() {
                 <img src={song.artwork} alt="" className="h-36 w-36 animate-[spin_8s_linear_infinite] rounded-full border-4 border-accent object-cover sm:h-48 sm:w-48" />
               </div>
             )}
-            {yt && <iframe src={yt.src} title="Walk-in song" className="aspect-video w-full max-w-xl rounded-2xl" allow="autoplay; encrypted-media" />}
+            {yt && <iframe src={yt.src} title="Walk-in song" className="aspect-video w-full max-w-xl rounded-2xl" allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" />}
 
             <div>
               <p className="mb-3 text-xs font-bold tracking-[0.4em] text-muted uppercase">{song ? `now playing · ${song.title}` : 'no song. pure silence.'}</p>

@@ -14,7 +14,7 @@ export default function Hype() {
             <DecryptedText text="you are." animateOn="view" sequential speed={60} />
           </span>
         </h1>
-        <p className="mb-10 max-w-xl text-muted">Diva mode is our own cinematic hype. Legends are the real edits that hit you hardest. Paste your favourites in and they live here.</p>
+        <p className="mb-10 max-w-xl text-muted">Reel songs, aura-farming phonk, speeches and motivational songs in 10 languages. Music keeps playing while you study.</p>
         <HypeRoom />
       </section>
     </Shell>

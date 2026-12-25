@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import ErrorBoundary from '@/components/ErrorBoundary'
+import MiniPlayer from '@/components/MiniPlayer'
 import SquadProvider from '@/components/SquadProvider'
 import Home from '@/pages/Home'
 
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
+        <MiniPlayer />
       </SquadProvider>
     </HashRouter>
     </ErrorBoundary>

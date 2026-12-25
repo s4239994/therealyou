@@ -105,6 +105,10 @@ public class LockdownPlugin extends Plugin {
             case "overlay":
                 openSettings(call, new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + pkg)), null);
                 return;
+            case "appInfo":
+                // Where "Allow restricted settings" lives (Android 13+, apps installed outside the Play Store).
+                openSettings(call, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)), null);
+                return;
             case "dnd":
                 openSettings(call, new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), null);
                 return;

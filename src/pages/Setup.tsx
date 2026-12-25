@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import StarBorder from '@/components/bits/StarBorder'
 import Shell from '@/components/Shell'
+import HypePicker from '@/components/HypePicker'
 import TrackSearch from '@/components/TrackSearch'
-import { toEmbed } from '@/lib/embed'
-import { isNative, Lockdown } from '@/lib/native'
+import LockSetup, { missingSteps } from '@/components/LockSetup'
+import { isNative, Lockdown, useLockdownStatus } from '@/lib/native'
 import { setState, uid, useStore, type RewardKind, type SessionPlan } from '@/lib/store'
 import { ACCENT } from '@/lib/theme'
 
@@ -30,8 +31,16 @@ export default function Setup() {
   const steps = plan.minutes >= 50 ? STEPS : STEPS.slice(0, 4)
   const isLast = step === steps.length - 1
 
-  function go() {
-    const final = plan.minutes >= 50 ? plan : { ...plan, breakEvery: 0 }
+  const [locking, setLocking] = useState(false)
+  const { status: phone } = useLockdownStatus()
+  const callsWanted = plan.callers.some((c) => !!c.phone)
+
+  function go(p: SessionPlan = plan) {
+    if (isNative && p.lockApps !== false && missingSteps(phone, callsWanted).length > 0 && !locking) {
+      setLocking(true)
+      return
+    }
+    const final = p.minutes >= 50 ? p : { ...p, breakEvery: 0 }
     setState({ lastPlan: final })
     navigate('/walkin')
   }
@@ -57,6 +66,19 @@ export default function Setup() {
           {step === 0 && (
             <Step title="What are we conquering?" sub="Name it. Then time it.">
               <input className="field mb-6 text-lg" placeholder="e.g. Organic chemistry, Chapter 4" value={plan.subject} onChange={(e) => set({ subject: e.target.value })} autoFocus />
+              {isNative && (
+                <div className="glass mb-6 p-4">
+                  <p className="mb-3 font-bold">🔒 Lock other apps while you study?</p>
+                  <div className="flex gap-2">
+                    <button className="chip flex-1" aria-pressed={plan.lockApps !== false} onClick={() => set({ lockApps: true })}>
+                      Yes, lock them
+                    </button>
+                    <button className="chip flex-1" aria-pressed={plan.lockApps === false} onClick={() => set({ lockApps: false })}>
+                      No
+                    </button>
+                  </div>
+                </div>
+              )}
               {plan.room && (
                 <div className="glass mb-6 flex items-center justify-between gap-3 p-3 pl-4">
                   <span className="text-sm">
@@ -138,7 +160,7 @@ export default function Setup() {
             ← Back
           </button>
           {isLast ? (
-            <StarBorder as="button" color="#ffffff" backgroundColor={accent} textColor="#ffffff" glow={1.4} onClick={go} className="display px-8 py-4 text-xl tracking-wider">
+            <StarBorder as="button" color="#ffffff" backgroundColor={accent} textColor="#ffffff" glow={1.4} onClick={() => go()} className="display px-8 py-4 text-xl tracking-wider">
               Enter the zone →
             </StarBorder>
           ) : (
@@ -148,6 +170,19 @@ export default function Setup() {
           )}
         </div>
       </section>
+      {locking && (
+        <LockSetup
+          calls={callsWanted}
+          onDone={(locked) => {
+            const next = { ...plan, lockApps: locked }
+            setPlan(next)
+            setLocking(false)
+            const final = next.minutes >= 50 ? next : { ...next, breakEvery: 0 }
+            setState({ lastPlan: final })
+            navigate('/walkin')
+          }}
+        />
+      )}
     </Shell>
   )
 }
@@ -229,17 +264,15 @@ function Gatekeepers({ plan, set }: { plan: SessionPlan; set: (p: Partial<Sessio
 }
 
 function WalkInSong({ plan, set }: { plan: SessionPlan; set: (p: Partial<SessionPlan>) => void }) {
-  const [mode, setMode] = useState<'search' | 'link'>(plan.song?.source === 'youtube' ? 'link' : 'search')
-  const [link, setLink] = useState(plan.song?.source === 'youtube' ? `https://youtu.be/${plan.song.id}` : '')
-  const linkEmbed = toEmbed(link)
+  const [mode, setMode] = useState<'hype' | 'search'>(plan.song?.source === 'audius' ? 'search' : 'hype')
   return (
     <Step title="Your walk-in song" sub="Every champion has entrance music. One song, then you lock in.">
       <div className="mb-4 flex flex-wrap gap-2">
+        <button className="chip" aria-pressed={mode === 'hype'} onClick={() => setMode('hype')}>
+          🔥 Hype music
+        </button>
         <button className="chip" aria-pressed={mode === 'search'} onClick={() => setMode('search')}>
           🔎 Search free music
-        </button>
-        <button className="chip" aria-pressed={mode === 'link'} onClick={() => setMode('link')}>
-          ▶️ Paste a YouTube link
         </button>
         {plan.song && (
           <button className="chip" onClick={() => set({ song: null })}>
@@ -253,28 +286,16 @@ function WalkInSong({ plan, set }: { plan: SessionPlan; set: (p: Partial<Session
           {plan.song.artist && <span className="text-muted"> · {plan.song.artist}</span>}
         </p>
       )}
-      {mode === 'search' ? (
+      {mode === 'hype' ? (
+        <HypePicker
+          pickedId={plan.song?.id}
+          onPick={(t) => set({ song: { source: t.kind === 'playlist' ? 'ytlist' : 'youtube', id: t.id, title: t.title } })}
+        />
+      ) : (
         <TrackSearch
           pickedId={plan.song?.id}
           onPick={(t) => set({ song: { source: 'audius', id: t.id, title: t.title, artist: t.artist, artwork: t.artwork } })}
         />
-      ) : (
-        <div className="space-y-3">
-          <input
-            className="field"
-            placeholder="https://youtu.be/…"
-            value={link}
-            onChange={(e) => {
-              setLink(e.target.value)
-              const em = toEmbed(e.target.value)
-              if (em?.kind === 'youtube') set({ song: { source: 'youtube', id: em.id, title: 'YouTube track' } })
-            }}
-          />
-          {link && linkEmbed?.kind !== 'youtube' && <p className="text-sm text-accent">That doesn't look like a YouTube link.</p>}
-          {linkEmbed?.kind === 'youtube' && (
-            <iframe className="aspect-video w-full rounded-2xl" src={linkEmbed.src} title="Walk-in preview" allow="autoplay; encrypted-media" />
-          )}
-        </div>
       )}
     </Step>
   )

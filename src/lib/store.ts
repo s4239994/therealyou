@@ -4,8 +4,8 @@ export type ThemeName = 'aura' | 'ocean' | 'kawaii'
 export type RewardKind = 'manga' | 'music' | 'hype' | 'freetime'
 
 export interface Song {
-  /** 'audius' plays inside the app; 'youtube' plays through an embed. */
-  source: 'audius' | 'youtube'
+  /** 'audius' plays inside the app; 'youtube' (one video) and 'ytlist' (playlist) play through YouTube's embed. */
+  source: 'audius' | 'youtube' | 'ytlist'
   id: string
   title: string
   artist?: string
@@ -29,6 +29,8 @@ export interface SessionPlan {
   breakLength: number
   /** Squad this session is shared with (Phase 2). */
   room?: { id: string; name: string } | null
+  /** Android app: block other apps (and non-gatekeeper calls) for the session. */
+  lockApps?: boolean
 }
 
 export interface ActiveSession {
@@ -64,8 +66,6 @@ export interface State {
   clips: HypeClip[]
   /** User ids hidden from squad chat on this device. */
   blocked: string[]
-  /** Android: also pin the screen during sessions. */
-  hardMode: boolean
 }
 
 export const DEFAULT_PLAN: SessionPlan = {
@@ -76,6 +76,7 @@ export const DEFAULT_PLAN: SessionPlan = {
   reward: 'music',
   breakEvery: 0,
   breakLength: 5,
+  lockApps: true,
 }
 
 export const STARTER_CLIPS: HypeClip[] = [
@@ -94,7 +95,6 @@ const initial: State = {
   history: [],
   clips: STARTER_CLIPS,
   blocked: [],
-  hardMode: false,
 }
 
 function load(): State {

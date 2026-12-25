@@ -19,7 +19,7 @@ export interface LockdownStatus extends Record<Perm, boolean> {
 
 interface LockdownPlugin {
   status(): Promise<LockdownStatus>
-  request(o: { what: Perm }): Promise<LockdownStatus>
+  request(o: { what: Perm | 'appInfo' }): Promise<LockdownStatus>
   pickContact(): Promise<{ name: string; number: string }>
   start(o: { endsAt: number; numbers: string[]; apps?: string[] }): Promise<LockdownStatus>
   stop(): Promise<LockdownStatus>

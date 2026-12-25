@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import RotatingText from '@/components/bits/RotatingText'
 import HypeRoom from '@/components/HypeRoom'
+import LockSetup from '@/components/LockSetup'
 import RoomChat from '@/components/RoomChat'
 import Shell from '@/components/Shell'
 import { useSquad } from '@/components/SquadProvider'
@@ -35,7 +36,7 @@ export default function Session() {
   const [quit, setQuit] = useState(false)
   const [onBreak, setOnBreak] = useState<number | null>(null)
   const [squadOpen, setSquadOpen] = useState(false)
-  const [phone, setPhone] = useState<{ locked: boolean; why: string } | null>(null)
+  const [phone, setPhone] = useState<{ locked: boolean } | null>(null)
   const { user } = useSquad()
   const roomId = s?.plan.room?.id
   const live = s && !s.pausedAt ? s.endsAt : null
@@ -47,33 +48,34 @@ export default function Session() {
   }, [roomId, user, live])
 
   // Android app: lock the phone while the clock runs, release it during breaks.
-  useEffect(() => {
-    if (!isNative) return
+  const lockApps = isNative && s?.plan.lockApps !== false
+  const [fixing, setFixing] = useState(false)
+  const startLock = useCallback(() => {
     const a = getState().active
-    if (live && a) {
-      const numbers = a.plan.callers.map((c) => c.phone).filter((n): n is string => !!n)
-      Lockdown.start({ endsAt: live, numbers }).catch((e) => setPhone({ locked: false, why: (e as Error).message }))
-      if (getState().hardMode) Lockdown.pin().catch(() => {})
-    } else if (a) {
-      Lockdown.stop().catch(() => {})
-    }
-  }, [live])
+    if (!a || a.pausedAt) return
+    const numbers = a.plan.callers.map((c) => c.phone).filter((n): n is string => !!n)
+    Lockdown.start({ endsAt: a.endsAt, numbers }).catch(() => setPhone({ locked: false }))
+  }, [])
+  useEffect(() => {
+    if (!lockApps) return
+    if (live) startLock()
+    else if (getState().active) Lockdown.stop().catch(() => {})
+  }, [live, lockApps, startLock])
 
   // Android app: show whether the phone is really locked, so a silent failure is visible.
   useEffect(() => {
-    if (!isNative) return
+    if (!lockApps) return
     const poll = () =>
       Lockdown.status()
         .then((st) => {
           if (getState().active?.pausedAt) return setPhone(null)
-          const missing = !st.usage ? 'usage access is off' : !st.overlay ? 'display over other apps is off' : ''
-          setPhone({ locked: st.active && st.running && !missing && !st.lastError, why: missing || st.lastError || (!st.running ? 'lockdown service not running' : '') })
+          setPhone({ locked: st.active && st.running && st.usage && st.overlay })
         })
         .catch(() => {})
     const t = setInterval(poll, 3000)
-    const first = setTimeout(poll, 1200)
+    const first = setTimeout(poll, 1500)
     return () => (clearInterval(t), clearTimeout(first))
-  }, [])
+  }, [lockApps])
 
   // Count every escape from the tab.
   useEffect(() => {
@@ -127,13 +129,13 @@ export default function Session() {
     <Shell bare>
       <section className={`flex min-h-dvh flex-col items-center justify-between px-4 py-6 text-center ${left ? 'shake' : ''}`}>
         <div className="flex w-full max-w-3xl items-center justify-between text-xs font-bold tracking-widest text-muted uppercase">
-          {isNative && phone ? (
+          {lockApps && phone ? (
             phone.locked ? (
-              <span className="text-accent-3">📵 Phone locked</span>
+              <span className="text-accent-3">📵 Apps locked</span>
             ) : (
-              <Link to="/phone" className="text-accent normal-case">
-                ⚠️ Phone not locked: {phone.why || 'checking…'}
-              </Link>
+              <button className="text-accent uppercase" onClick={() => setFixing(true)}>
+                ⚠️ Apps not locked · Fix
+              </button>
             )
           ) : (
             <span>🔒 Locked in</span>
@@ -197,6 +199,16 @@ export default function Session() {
         <Modal onClose={() => setHype(false)} title="Get your fire back">
           <HypeRoom compact />
         </Modal>
+      )}
+
+      {fixing && (
+        <LockSetup
+          calls={s.plan.callers.some((c) => !!c.phone)}
+          onDone={(locked) => {
+            setFixing(false)
+            if (locked) startLock()
+          }}
+        />
       )}
 
       {squadOpen && s.plan.room && user && (
