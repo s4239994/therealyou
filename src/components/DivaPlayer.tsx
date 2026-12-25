@@ -1,34 +1,70 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Lightning from '@/components/bits/Lightning'
-import { streamUrl } from '@/lib/api'
+import { searchTracks, streamUrl } from '@/lib/api'
+import { impact, unlockAudio } from '@/lib/sfx'
 import type { Song } from '@/lib/store'
 import { ACCENT } from '@/lib/theme'
 import { useStore } from '@/lib/store'
 
 const BEAT = 1700
 
+let cachedTrack: string | null = null
+
+/** One epic instrumental from Audius, looked up once per visit. */
+async function defaultTrack(): Promise<string | null> {
+  if (cachedTrack) return cachedTrack
+  for (const q of ['epic cinematic motivation', 'epic orchestral', 'motivational instrumental']) {
+    try {
+      const tracks = await searchTracks(q)
+      const pick = tracks.find((t) => t.duration >= 60) ?? tracks[0]
+      if (pick) return (cachedTrack = pick.id)
+    } catch {
+      /* try the next query */
+    }
+  }
+  return null
+}
+
 /** Full-screen cinematic hype: each line slams in on a beat over lightning, with an optional track. */
 export default function DivaPlayer({ lines, song, onClose }: { lines: string[]; song?: Song | null; onClose: () => void }) {
   const [i, setI] = useState(0)
   const theme = useStore((s) => s.theme)
   const audio = useRef<HTMLAudioElement | null>(null)
+  const [muted, setMuted] = useState(false)
+  const [blocked, setBlocked] = useState(false)
   const done = i >= lines.length
 
+  // Backing track: your walk-in song if it's from Audius, otherwise an epic track found on Audius.
   useEffect(() => {
-    if (song?.source !== 'audius') return
-    const a = new Audio(streamUrl(song.id))
-    a.volume = 0.85
-    a.play().catch(() => {})
-    audio.current = a
-    return () => a.pause()
+    let cancelled = false
+    let a: HTMLAudioElement | null = null
+    ;(async () => {
+      let id = song?.source === 'audius' ? song.id : null
+      if (!id) id = await defaultTrack()
+      if (!id || cancelled) return
+      a = new Audio(streamUrl(id))
+      a.volume = 0.6
+      audio.current = a
+      a.play().catch(() => setBlocked(true))
+    })()
+    return () => {
+      cancelled = true
+      a?.pause()
+    }
   }, [song])
 
   useEffect(() => {
+    if (audio.current) audio.current.muted = muted
+  }, [muted])
+
+  useEffect(() => {
     if (done) return
+    // Every line lands with a hit; the last one hits hardest.
+    if (!muted) impact(i === lines.length - 1 ? 1.4 : i === 0 ? 0.8 : 1)
     const t = setTimeout(() => setI((n) => n + 1), i === lines.length - 1 ? BEAT * 1.6 : BEAT)
     return () => clearTimeout(t)
-  }, [i, done, lines.length])
+  }, [i, done, lines.length, muted])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -65,6 +101,16 @@ export default function DivaPlayer({ lines, song, onClose }: { lines: string[]; 
           <span key={n} className="h-1 w-8 rounded-full transition-all" style={{ background: n < i ? color : 'rgba(255,255,255,.2)' }} />
         ))}
       </div>
+      <button
+        onClick={() => {
+          unlockAudio()
+          if (blocked && audio.current) audio.current.play().then(() => setBlocked(false)).catch(() => {})
+          else setMuted((m) => !m)
+        }}
+        className="absolute left-4 top-4 z-10 rounded-full bg-white/10 px-3 py-1.5 text-sm hover:bg-white/20"
+      >
+        {blocked ? '🔊 Tap for sound' : muted ? '🔇 Sound off' : '🔊 Sound on'}
+      </button>
       <button onClick={onClose} className="absolute right-4 top-4 z-10 rounded-full bg-white/10 px-3 py-1.5 text-sm hover:bg-white/20">
         Close ✕
       </button>

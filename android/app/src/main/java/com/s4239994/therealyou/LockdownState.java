@@ -44,10 +44,16 @@ public final class LockdownState {
             .putLong("endsAt", endsAt)
             .putStringSet("numbers", normalizeAll(numbers))
             .putStringSet("apps", apps)
+            .putString("lastError", "")
             .apply();
         if (!wasActive) enterDnd(c);
         Intent svc = new Intent(c, LockdownService.class);
-        ContextCompat.startForegroundService(c, svc);
+        try {
+            ContextCompat.startForegroundService(c, svc);
+        } catch (RuntimeException e) {
+            setError(c, "start service: " + e);
+            throw e;
+        }
     }
 
     /** End the lockdown and put the phone back the way it was. */
@@ -56,6 +62,32 @@ public final class LockdownState {
         prefs(c).edit().putBoolean("active", false).apply();
         if (was) exitDnd(c);
         c.stopService(new Intent(c, LockdownService.class));
+    }
+
+    // ───────────── diagnostics (shown on the phone setup page) ─────────────
+
+    static void setError(Context c, String msg) {
+        prefs(c).edit().putString("lastError", msg).putLong("lastErrorAt", System.currentTimeMillis()).apply();
+    }
+
+    static String lastError(Context c) {
+        return prefs(c).getString("lastError", "");
+    }
+
+    static void setSeen(Context c, String pkg, boolean blocked) {
+        prefs(c).edit().putString("lastSeen", pkg).putBoolean("lastBlocked", blocked).putLong("lastTick", System.currentTimeMillis()).apply();
+    }
+
+    static String lastSeen(Context c) {
+        return prefs(c).getString("lastSeen", "");
+    }
+
+    static boolean lastBlocked(Context c) {
+        return prefs(c).getBoolean("lastBlocked", false);
+    }
+
+    static long lastTick(Context c) {
+        return prefs(c).getLong("lastTick", 0);
     }
 
     // ───────────── gatekeepers ─────────────
@@ -97,6 +129,8 @@ public final class LockdownState {
             .apply();
         // Calls pass DND; the call screener decides who actually gets through. Alarms still ring.
         int cats = NotificationManager.Policy.PRIORITY_CATEGORY_CALLS | NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS;
+        // Android 9+ mutes media in priority mode unless allowed: keep walk-in songs and hype audio playing.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) cats |= NotificationManager.Policy.PRIORITY_CATEGORY_MEDIA;
         nm.setNotificationPolicy(new NotificationManager.Policy(cats, NotificationManager.Policy.PRIORITY_SENDERS_ANY, NotificationManager.Policy.PRIORITY_SENDERS_STARRED));
         nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
     }

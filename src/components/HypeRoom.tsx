@@ -3,6 +3,7 @@ import DecryptedText from '@/components/bits/DecryptedText'
 import ElectricBorder from '@/components/bits/ElectricBorder'
 import DivaPlayer from '@/components/DivaPlayer'
 import { toEmbed } from '@/lib/embed'
+import { unlockAudio } from '@/lib/sfx'
 import { DIVA_SEQUENCES } from '@/lib/lines'
 import { setState, useStore } from '@/lib/store'
 import { ACCENT } from '@/lib/theme'
@@ -43,7 +44,7 @@ export default function HypeRoom({ compact = false }: { compact?: boolean }) {
         <div className={`grid gap-4 ${compact ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
           {DIVA_SEQUENCES.map((seq) => (
             <ElectricBorder key={seq.name} color={color} speed={0.8} chaos={0.6} thickness={2} borderRadius={20}>
-              <button onClick={() => setDiva(seq.lines)} className="group flex h-44 w-full flex-col justify-between rounded-[20px] bg-black/40 p-5 text-left">
+              <button onClick={() => (unlockAudio(), setDiva(seq.lines))} className="group flex h-44 w-full flex-col justify-between rounded-[20px] bg-black/40 p-5 text-left">
                 <span className="text-xs font-bold tracking-[0.25em] text-muted uppercase">Tap to play</span>
                 <span className="display text-3xl leading-none text-text transition group-hover:text-accent">{seq.name}</span>
                 <span className="truncate text-sm text-muted">"{seq.lines[1]}"</span>

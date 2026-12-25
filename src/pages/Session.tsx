@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import RotatingText from '@/components/bits/RotatingText'
 import HypeRoom from '@/components/HypeRoom'
 import RoomChat from '@/components/RoomChat'
@@ -35,6 +35,7 @@ export default function Session() {
   const [quit, setQuit] = useState(false)
   const [onBreak, setOnBreak] = useState<number | null>(null)
   const [squadOpen, setSquadOpen] = useState(false)
+  const [phone, setPhone] = useState<{ locked: boolean; why: string } | null>(null)
   const { user } = useSquad()
   const roomId = s?.plan.room?.id
   const live = s && !s.pausedAt ? s.endsAt : null
@@ -51,12 +52,28 @@ export default function Session() {
     const a = getState().active
     if (live && a) {
       const numbers = a.plan.callers.map((c) => c.phone).filter((n): n is string => !!n)
-      Lockdown.start({ endsAt: live, numbers }).catch(() => {})
+      Lockdown.start({ endsAt: live, numbers }).catch((e) => setPhone({ locked: false, why: (e as Error).message }))
       if (getState().hardMode) Lockdown.pin().catch(() => {})
     } else if (a) {
       Lockdown.stop().catch(() => {})
     }
   }, [live])
+
+  // Android app: show whether the phone is really locked, so a silent failure is visible.
+  useEffect(() => {
+    if (!isNative) return
+    const poll = () =>
+      Lockdown.status()
+        .then((st) => {
+          if (getState().active?.pausedAt) return setPhone(null)
+          const missing = !st.usage ? 'usage access is off' : !st.overlay ? 'display over other apps is off' : ''
+          setPhone({ locked: st.active && st.running && !missing && !st.lastError, why: missing || st.lastError || (!st.running ? 'lockdown service not running' : '') })
+        })
+        .catch(() => {})
+    const t = setInterval(poll, 3000)
+    const first = setTimeout(poll, 1200)
+    return () => (clearInterval(t), clearTimeout(first))
+  }, [])
 
   // Count every escape from the tab.
   useEffect(() => {
@@ -110,7 +127,17 @@ export default function Session() {
     <Shell bare>
       <section className={`flex min-h-dvh flex-col items-center justify-between px-4 py-6 text-center ${left ? 'shake' : ''}`}>
         <div className="flex w-full max-w-3xl items-center justify-between text-xs font-bold tracking-widest text-muted uppercase">
-          <span>🔒 Locked in</span>
+          {isNative && phone ? (
+            phone.locked ? (
+              <span className="text-accent-3">📵 Phone locked</span>
+            ) : (
+              <Link to="/phone" className="text-accent normal-case">
+                ⚠️ Phone not locked: {phone.why || 'checking…'}
+              </Link>
+            )
+          ) : (
+            <span>🔒 Locked in</span>
+          )}
           <span className={s.escapes ? 'text-accent' : ''}>{s.escapes} escape{s.escapes === 1 ? '' : 's'}</span>
         </div>
 

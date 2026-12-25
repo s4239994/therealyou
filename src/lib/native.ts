@@ -7,6 +7,14 @@ export interface LockdownStatus extends Record<Perm, boolean> {
   active: boolean
   endsAt: number
   sdk: number
+  device: string
+  /** Lockdown service is alive right now. */
+  running: boolean
+  /** Last app the service saw on screen, and whether it blocked it. */
+  lastSeen: string
+  lastBlocked: boolean
+  lastTick: number
+  lastError: string
 }
 
 interface LockdownPlugin {

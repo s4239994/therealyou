@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.app.usage.UsageEvents;
+import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
@@ -29,6 +30,7 @@ import androidx.core.app.NotificationCompat;
 import java.text.DateFormat;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -47,6 +49,7 @@ public class LockdownService extends Service {
     private String foreground = null;
     private long lastBounce = 0;
     private View overlay = null;
+    static volatile boolean running = false;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -68,12 +71,19 @@ public class LockdownService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        Notification n = notification();
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else {
-            startForeground(NOTIFICATION_ID, n);
+        try {
+            Notification n = notification();
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(NOTIFICATION_ID, n);
+            }
+        } catch (Exception e) {
+            LockdownState.setError(this, "startForeground: " + e);
+            stopSelf();
+            return START_NOT_STICKY;
         }
+        running = true;
         handler.removeCallbacks(tick);
         handler.post(tick);
         return START_STICKY;
@@ -81,6 +91,7 @@ public class LockdownService extends Service {
 
     @Override
     public void onDestroy() {
+        running = false;
         handler.removeCallbacks(tick);
         hideOverlay();
         super.onDestroy();
@@ -94,35 +105,62 @@ public class LockdownService extends Service {
     // ───────────── the loop ─────────────
 
     private void check() {
-        if (!LockdownState.isActive(this)) {
-            LockdownState.stop(this); // time's up: restores DND and stops this service
-            return;
-        }
-        String pkg = currentForeground();
-        if (pkg == null) return;
-
-        if (isAllowed(pkg)) {
-            hideOverlay();
-            return;
-        }
-        showOverlay();
-        long now = System.currentTimeMillis();
-        if (now - lastBounce > 1500) {
-            lastBounce = now;
-            bringAppToFront();
+        try {
+            if (!LockdownState.isActive(this)) {
+                LockdownState.stop(this); // time's up: restores DND and stops this service
+                return;
+            }
+            String pkg = currentForeground();
+            if (pkg == null) {
+                LockdownState.setSeen(this, "(nothing detected yet)", false);
+                return;
+            }
+            boolean allowed = isAllowed(pkg);
+            LockdownState.setSeen(this, pkg, !allowed);
+            if (allowed) {
+                hideOverlay();
+                return;
+            }
+            showOverlay();
+            long now = System.currentTimeMillis();
+            if (now - lastBounce > 1500) {
+                lastBounce = now;
+                bringAppToFront();
+            }
+        } catch (Exception e) {
+            LockdownState.setError(this, "check: " + e);
         }
     }
 
+    /**
+     * Which app is on screen. Primary: the latest "moved to foreground" usage event.
+     * Fallback for phones that report events late or not at all: the most recently used app.
+     */
     private String currentForeground() {
         UsageStatsManager usm = getSystemService(UsageStatsManager.class);
         if (usm == null) return foreground;
         long now = System.currentTimeMillis();
-        UsageEvents events = usm.queryEvents(now - 5_000, now);
+        boolean sawEvent = false;
+        UsageEvents events = usm.queryEvents(now - 60_000, now);
         UsageEvents.Event e = new UsageEvents.Event();
         while (events != null && events.hasNextEvent()) {
             events.getNextEvent(e);
-            if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) {
+            int type = e.getEventType();
+            if (type == UsageEvents.Event.MOVE_TO_FOREGROUND) {
                 foreground = e.getPackageName();
+                sawEvent = true;
+            }
+        }
+        if (!sawEvent && foreground == null) {
+            List<UsageStats> stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 60_000, now);
+            long best = 0;
+            if (stats != null) {
+                for (UsageStats st : stats) {
+                    if (st.getLastTimeUsed() > best) {
+                        best = st.getLastTimeUsed();
+                        foreground = st.getPackageName();
+                    }
+                }
             }
         }
         return foreground;
@@ -162,7 +200,11 @@ public class LockdownService extends Service {
     // ───────────── overlay ─────────────
 
     private void showOverlay() {
-        if (overlay != null || !Settings.canDrawOverlays(this)) return;
+        if (overlay != null) return;
+        if (!Settings.canDrawOverlays(this)) {
+            LockdownState.setError(this, "Display over other apps is off");
+            return;
+        }
         WindowManager wm = getSystemService(WindowManager.class);
         if (wm == null) return;
 
@@ -211,8 +253,9 @@ public class LockdownService extends Service {
         try {
             wm.addView(box, lp);
             overlay = box;
-        } catch (Exception ignored) {
+        } catch (Exception e) {
             overlay = null;
+            LockdownState.setError(this, "overlay: " + e);
         }
     }
 

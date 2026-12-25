@@ -1,10 +1,73 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import DecryptedText from '@/components/bits/DecryptedText'
 import ShinyText from '@/components/bits/ShinyText'
 import Shell from '@/components/Shell'
-import { APK_URL, isNative, Lockdown, PERMS, useLockdownStatus, type Perm } from '@/lib/native'
+import { APK_URL, isNative, Lockdown, PERMS, useLockdownStatus, type LockdownStatus, type Perm } from '@/lib/native'
 import { setState, useStore } from '@/lib/store'
+
+/** 30-second trial lockdown with a live readout of what the phone reports. */
+function LockdownTest() {
+  const [s, setS] = useState<LockdownStatus | null>(null)
+  const [err, setErr] = useState('')
+  const [testing, setTesting] = useState(false)
+
+  useEffect(() => {
+    if (!testing) return
+    const t = setInterval(async () => {
+      const next = await Lockdown.status().catch(() => null)
+      setS(next)
+      if (next && !next.active) setTesting(false)
+    }, 1000)
+    return () => clearInterval(t)
+  }, [testing])
+
+  async function run() {
+    setErr('')
+    try {
+      setS(await Lockdown.start({ endsAt: Date.now() + 30_000, numbers: [] }))
+      setTesting(true)
+    } catch (e) {
+      setErr((e as Error).message)
+      setS(await Lockdown.status().catch(() => null))
+    }
+  }
+
+  const ago = s?.lastTick ? Math.round((Date.now() - s.lastTick) / 1000) : null
+  return (
+    <div className="glass space-y-3 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="font-bold">Test the lockdown</p>
+          <p className="text-sm text-muted">Locks for 30 seconds. Press Home and open any app: you should bounce back or see LOCKED IN.</p>
+        </div>
+        <button className="btn btn-primary shrink-0 px-4 py-2 text-sm" disabled={testing} onClick={run}>
+          {testing ? 'Testing…' : 'Test (30s)'}
+        </button>
+      </div>
+      {err && <p className="text-sm text-accent">Couldn't start: {err}</p>}
+      {s && (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl bg-black/30 p-3 font-mono text-xs">
+          <dt className="text-muted">phone</dt>
+          <dd>
+            {s.device} · Android SDK {s.sdk}
+          </dd>
+          <dt className="text-muted">lockdown</dt>
+          <dd>{s.active ? `on, ${Math.max(0, Math.round((s.endsAt - Date.now()) / 1000))}s left` : 'off'}</dd>
+          <dt className="text-muted">service</dt>
+          <dd className={s.active && !s.running ? 'text-accent' : ''}>{s.running ? 'running' : 'not running'}</dd>
+          <dt className="text-muted">last app seen</dt>
+          <dd className="break-all">
+            {s.lastSeen || '—'} {s.lastSeen && (s.lastBlocked ? '🚫 blocked' : '✓ allowed')} {ago !== null && <span className="text-muted">({ago}s ago)</span>}
+          </dd>
+          <dt className="text-muted">error</dt>
+          <dd className={s.lastError ? 'text-accent break-all' : ''}>{s.lastError || 'none'}</dd>
+        </dl>
+      )}
+      {s && <p className="text-xs text-muted">If something looks wrong, screenshot this box and send it over.</p>}
+    </div>
+  )
+}
 
 /** Phone lockdown setup (Android app), or a download page on the web. */
 export default function Phone() {
@@ -80,6 +143,8 @@ export default function Phone() {
                 <p className="text-sm text-muted">Also uses Android screen pinning during sessions. Even the home button won't get you out until you unpin.</p>
               </div>
             </label>
+
+            <LockdownTest />
 
             <div className="pt-4">
               {ready ? (

@@ -58,6 +58,12 @@ public class LockdownPlugin extends Plugin {
         s.put("active", LockdownState.isActive(c));
         s.put("endsAt", LockdownState.endsAt(c));
         s.put("sdk", Build.VERSION.SDK_INT);
+        s.put("device", Build.MANUFACTURER + " " + Build.MODEL);
+        s.put("running", LockdownService.running);
+        s.put("lastSeen", LockdownState.lastSeen(c));
+        s.put("lastBlocked", LockdownState.lastBlocked(c));
+        s.put("lastTick", LockdownState.lastTick(c));
+        s.put("lastError", LockdownState.lastError(c));
         return s;
     }
 
@@ -179,7 +185,9 @@ public class LockdownPlugin extends Plugin {
 
     @PluginMethod
     public void start(PluginCall call) {
-        Long endsAt = call.getLong("endsAt");
+        // JS numbers can arrive as Long or Double depending on the value; accept both.
+        Double raw = call.getDouble("endsAt");
+        Long endsAt = raw != null ? Long.valueOf(Math.round(raw)) : call.getLong("endsAt");
         if (endsAt == null || endsAt <= System.currentTimeMillis()) {
             call.reject("endsAt must be in the future");
             return;
