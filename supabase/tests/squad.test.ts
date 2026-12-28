@@ -148,3 +148,11 @@ describe('chat', () => {
     await expect(as(AMA, `insert into public.messages (room_id, user_id, body) values ($1, $2, $3)`, [r.id, AMA, 'x'.repeat(501)])).rejects.toThrow()
   })
 })
+
+describe('hardening', () => {
+  it('blocks calling internal trigger functions through the API', async () => {
+    for (const fn of ['add_creator_as_member', 'enforce_room_size', 'stamp_session', 'enforce_msg_limit']) {
+      await expect(as(AMA, `select public.${fn}()`)).rejects.toThrow(/permission denied/)
+    }
+  })
+})

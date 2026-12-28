@@ -18,11 +18,14 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Fail on known high-severity vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
         env:
+          WEB_CSP: '1'
           # Public values (URL + publishable key). Set as repo variables once the Supabase project exists.
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}

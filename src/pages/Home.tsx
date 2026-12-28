@@ -25,7 +25,8 @@ const FEATURES = [
 ]
 
 function useOrbSize() {
-  const calc = () => Math.round(Math.min(window.innerWidth * 0.82, 440))
+  // Fit phones (width) and short laptop screens (height) alike.
+  const calc = () => Math.round(Math.min(window.innerWidth * 0.82, window.innerHeight * 0.5, 440))
   const [size, setSize] = useState(calc)
   useEffect(() => {
     const on = () => setSize(calc())
@@ -105,7 +106,8 @@ export default function Home() {
       </section>
 
       {/* ── marquee ── */}
-      <div className="my-16 -rotate-2 border-y border-line bg-surface py-4 backdrop-blur-md">
+      <div className="overflow-x-clip py-6">
+      <div className="my-10 -rotate-2 border-y border-line bg-surface py-4 backdrop-blur-md">
         <ScrollVelocity
           texts={['PHONE DOWN ✦ HEAD UP ✦ NO EXCUSES ✦', 'LOCK IN ✦ STAY IN THE ROOM ✦ BECOME HER ✦ BECOME HIM ✦']}
           velocity={60}
@@ -116,6 +118,7 @@ export default function Home() {
           fadeEdges
           parallaxClassName="py-1.5"
         />
+      </div>
       </div>
 
       {/* ── features ── */}

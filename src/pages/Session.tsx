@@ -148,7 +148,7 @@ export default function Session() {
 
         <div className="flex flex-col items-center">
           {s.plan.subject && <p className="mb-4 max-w-xl text-lg font-semibold text-muted">{s.plan.subject}</p>}
-          <div className="relative grid aspect-square w-[min(80vw,460px)] place-items-center">
+          <div className="relative grid aspect-square w-[min(80vw,460px,56dvh)] place-items-center">
             {/* The orb is you: it burns brighter the closer you get. */}
             <div className="orb-mask absolute inset-[2%]">
               <Orb colors={ORB[theme]} backgroundColor={BG[theme]} glow={0.7 + p * 1.6} speed={0.5 + p * 0.8} hoverIntensity={0.6} followCursor={false} clickPulse={false} />
@@ -169,7 +169,7 @@ export default function Session() {
               />
             </svg>
             <div>
-              <div className="display glow-text text-[clamp(3.5rem,17vw,8rem)] tabular-nums">{formatClock(ms)}</div>
+              <div className="display glow-text text-[clamp(3rem,min(17vw,11dvh),8rem)] tabular-nums">{formatClock(ms)}</div>
               <div className="mt-1 text-xs font-bold tracking-[0.3em] text-muted uppercase">{Math.round(p * 100)}% conquered</div>
             </div>
           </div>
