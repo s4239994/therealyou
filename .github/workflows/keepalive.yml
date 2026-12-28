@@ -1,0 +1,26 @@
+name: Keep demo awake
+
+# Supabase's free plan pauses a database after about a week without traffic.
+# A tiny query twice a week keeps the live Squad demo working for anyone who visits.
+on:
+  schedule:
+    - cron: '17 3 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the database
+        env:
+          URL: ${{ vars.SUPABASE_URL }}
+          KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          # A real query against Postgres (it is refused for signed-out callers, which is fine:
+          # the database still does the work, and that counts as activity).
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/rooms?select=id&limit=1" -H "apikey: $KEY")
+          echo "database answered with HTTP $code"
+          test "$code" != "000"
