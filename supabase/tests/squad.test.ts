@@ -1,11 +1,14 @@
 // Runs the real migration in PGlite (Postgres compiled to WASM) with a tiny stand-in for
 // Supabase's auth schema, then checks RLS and the chat rate limit as real users would hit them.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PGlite } from '@electric-sql/pglite'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-const migration = readFileSync(fileURLToPath(new URL('../migrations/20261223000000_squad.sql', import.meta.url)), 'utf8')
+// Apply every migration in order, exactly as `supabase db push` would.
+const dir = fileURLToPath(new URL('../migrations/', import.meta.url))
+const migrations = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(join(dir, f), 'utf8'))
 
 const AMA = '00000000-0000-0000-0000-00000000000a'
 const BEN = '00000000-0000-0000-0000-00000000000b'
@@ -36,7 +39,7 @@ beforeAll(async () => {
     create publication supabase_realtime;
     insert into auth.users values ('${AMA}'), ('${BEN}'), ('${CAL}');
   `)
-  await db.exec(migration)
+  for (const m of migrations) await db.exec(m)
   for (const [id, name] of [[AMA, 'ama'], [BEN, 'ben'], [CAL, 'cal']]) {
     await as(id, `insert into public.profiles (id, username, uni, subjects) values ($1, $2, 'Monash', '{maths}')`, [id, name])
   }
@@ -125,11 +128,12 @@ describe('chat', () => {
     await as(AMA, `insert into public.messages (room_id, user_id, body) values ($1, $2, 'free!')`, [r.id, AMA])
   })
 
-  it('rejects sessions longer than 5 hours and client-set timestamps', async () => {
+  it('allows sessions up to 100 hours, rejects longer ones and client-set timestamps', async () => {
     const r = await newRoom(AMA)
+    await as(AMA, `update public.room_members set session_ends_at = now() + interval '99 hours' where room_id = $1 and user_id = $2`, [r.id, AMA])
     await expect(
-      as(AMA, `update public.room_members set session_ends_at = now() + interval '6 hours' where room_id = $1 and user_id = $2`, [r.id, AMA]),
-    ).rejects.toThrow(/5 hours/)
+      as(AMA, `update public.room_members set session_ends_at = now() + interval '101 hours' where room_id = $1 and user_id = $2`, [r.id, AMA]),
+    ).rejects.toThrow(/100 hours/)
     await expect(as(AMA, `update public.room_members set session_started_at = now() - interval '2 hours' where room_id = $1`, [r.id])).rejects.toThrow(
       /permission denied/,
     )

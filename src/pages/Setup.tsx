@@ -11,7 +11,10 @@ import { setState, uid, useStore, type RewardKind, type SessionPlan } from '@/li
 import { ACCENT } from '@/lib/theme'
 
 const STEPS = ['Mission', 'Gatekeepers', 'Walk-in song', 'Reward', 'Breaks'] as const
-const DURATIONS = [25, 50, 90, 120, 180]
+const DURATIONS = [25, 50, 90, 120, 180, 300, 480]
+const MAX_HOURS = 100
+/** 5 minutes to 100 hours. */
+const clampMinutes = (m: number) => Math.min(MAX_HOURS * 60, Math.max(5, m))
 
 const REWARDS: { id: RewardKind; icon: string; title: string; body: string }[] = [
   { id: 'manga', icon: '📖', title: 'Manga', body: 'Read a chapter of anything on MangaDex.' },
@@ -97,15 +100,46 @@ export default function Setup() {
                   </button>
                 ))}
               </div>
-              <div className="glass p-5">
-                <div className="mb-2 flex items-baseline justify-between">
+              <div className="glass space-y-4 p-5">
+                <div className="flex items-baseline justify-between">
                   <span className="text-sm text-muted">Custom</span>
                   <span className="display text-5xl text-accent">
                     {Math.floor(plan.minutes / 60) > 0 && `${Math.floor(plan.minutes / 60)}h `}
                     {plan.minutes % 60 > 0 && `${plan.minutes % 60}m`}
                   </span>
                 </div>
-                <input type="range" min={5} max={240} step={5} value={plan.minutes} onChange={(e) => set({ minutes: +e.target.value })} className="w-full accent-[var(--accent)]" />
+                <label className="block">
+                  <span className="mb-1 flex justify-between text-xs font-bold tracking-widest text-muted uppercase">
+                    <span>Hours</span>
+                    <span>{Math.floor(plan.minutes / 60)} / {MAX_HOURS}</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={MAX_HOURS}
+                    step={1}
+                    value={Math.floor(plan.minutes / 60)}
+                    onChange={(e) => set({ minutes: clampMinutes(+e.target.value * 60 + (plan.minutes % 60)) })}
+                    className="w-full accent-[var(--accent)]"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 flex justify-between text-xs font-bold tracking-widest text-muted uppercase">
+                    <span>Minutes</span>
+                    <span>{plan.minutes % 60}</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={55}
+                    step={5}
+                    value={plan.minutes % 60}
+                    disabled={plan.minutes >= MAX_HOURS * 60}
+                    onChange={(e) => set({ minutes: clampMinutes(Math.floor(plan.minutes / 60) * 60 + +e.target.value) })}
+                    className="w-full accent-[var(--accent)]"
+                  />
+                </label>
+                {plan.minutes > 300 && <p className="text-xs text-muted">Long haul. You can still quit any time, and breaks are on the last step.</p>}
               </div>
             </Step>
           )}
@@ -136,7 +170,7 @@ export default function Setup() {
           {step === 4 && (
             <Step title="Breaks?" sub={`You're going ${plan.minutes} minutes. Want us to offer breaks? You can always say no.`}>
               <div className="mb-6 flex flex-wrap gap-2">
-                {[0, 25, 45, 60].filter((n) => n < plan.minutes).map((n) => (
+                {[0, 25, 45, 60, 90, 120].filter((n) => n < plan.minutes).map((n) => (
                   <button key={n} className="chip" aria-pressed={plan.breakEvery === n} onClick={() => set({ breakEvery: n })}>
                     {n === 0 ? 'No breaks. Beast mode.' : `Every ${n} min`}
                   </button>
@@ -145,7 +179,7 @@ export default function Setup() {
               {plan.breakEvery > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="mr-2 text-sm text-muted">Break length</span>
-                  {[5, 10, 15].map((n) => (
+                  {[5, 10, 15, 30].map((n) => (
                     <button key={n} className="chip" aria-pressed={plan.breakLength === n} onClick={() => set({ breakLength: n })}>
                       {n} min
                     </button>
