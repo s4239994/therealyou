@@ -24,7 +24,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.2.0",
+    "@capacitor/cli": "^9.2.1",
     "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
